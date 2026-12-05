@@ -193,7 +193,61 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
         return [
             PanelsRenderHook::HEAD_END   => fn (): string => $this->renderHead(),
             PanelsRenderHook::BODY_START => fn (): string => $this->renderBody(),
+            PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE => fn (array $scopes = []): string => $this->renderFleet($scopes).$this->renderTelemetry($scopes),
         ];
+    }
+
+    /** The server list's page class, named as a string so the theme loads without it. */
+    public const SERVER_LIST_PAGE = 'App\\Filament\\App\\Resources\\Servers\\Pages\\ListServers';
+
+    /** The server console page's class. */
+    public const CONSOLE_PAGE = 'App\\Filament\\Server\\Pages\\Console';
+
+    /**
+     * Live telemetry on the server console: an empty frame and canvas that
+     * deepfield.js draws as ring gauges for CPU, memory and disk over a
+     * streaming chart, from the stat readouts Pelican's console script keeps
+     * current. The same numbers are in the readouts as text, so the canvas is
+     * hidden from assistive tech.
+     *
+     * @param  array<int, string>  $scopes
+     */
+    public function renderTelemetry(array $scopes = []): string
+    {
+        if (! in_array(self::CONSOLE_PAGE, $scopes, true)) {
+            return '';
+        }
+
+        return '<section id="df-telemetry" class="df-tele" wire:ignore>'
+            .'<div class="df-tele-head"><span class="df-tele-title">Live telemetry</span>'
+            .'<span class="df-tele-state" data-df-tele-state>Standby</span></div>'
+            .'<canvas class="df-tele-canvas" aria-hidden="true"></canvas>'
+            .'</section>';
+    }
+
+    /**
+     * Fleet summary on the server list: an empty frame that deepfield.js fills
+     * by counting the cards. wire:ignore keeps Livewire's morph from clearing
+     * the numbers when the page re-renders.
+     *
+     * @param  array<int, string>  $scopes
+     */
+    public function renderFleet(array $scopes = []): string
+    {
+        if (! in_array(self::SERVER_LIST_PAGE, $scopes, true)) {
+            return '';
+        }
+
+        $cell = fn (string $key, string $label): string => '<div class="df-fleet-cell" data-df-cell="'.$key.'">'
+            .'<span class="df-fleet-n" data-df-n="'.$key.'">0</span>'
+            .'<span class="df-fleet-label">'.e($label).'</span></div>';
+
+        return '<div id="df-fleet" class="df-fleet" wire:ignore hidden>'
+            .'<div class="df-fleet-status"><span class="df-fleet-pulse" aria-hidden="true"></span>'
+            .'<span class="df-fleet-total"><span data-df-n="total">0</span> <span data-df-word="one" hidden>server</span><span data-df-word="many">servers</span> in view</span></div>'
+            .'<div class="df-fleet-cells">'
+            .$cell('online', 'Online').$cell('busy', 'Starting / stopping').$cell('offline', 'Offline')
+            .'</div></div>';
     }
 
     /**

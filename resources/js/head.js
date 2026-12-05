@@ -14,12 +14,18 @@ import { SEVERITY, severityOf, findAddresses } from './lib/consolelog.js';
 const meta = () => document.querySelector('meta[name="df-settings"]');
 const settings = () => parseSettings(meta()?.content);
 
+/* The console is glass: xterm paints no background of its own, and the
+   palette's screen colour goes to --df-term-screen, which the stylesheet lays
+   over the blurred sky at high opacity so the log stays crisp. */
 function theme() {
-    return activeTheme({
+    const t = activeTheme({
         consoleMode: document.body?.getAttribute('data-df-console') || 'dark',
         dark: document.documentElement.classList.contains('dark'),
         palette: settings().terminal_palette,
     });
+    const screen = /^#[0-9a-f]{6}$/i.test(t.background) ? t.background : '#ffffff';
+    document.documentElement.style.setProperty('--df-term-screen', screen);
+    return { ...t, background: 'rgba(0,0,0,0)' };
 }
 
 /* xterm reads its theme at construction, so a light/dark switch has to push

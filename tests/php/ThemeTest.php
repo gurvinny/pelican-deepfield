@@ -49,7 +49,7 @@ final class ThemeTest extends TestCase
     public function test_render_hooks_are_head_and_body(): void
     {
         $hooks = (new DeepfieldPlugin())->getThemeRenderHooks();
-        $this->assertSame([PanelsRenderHook::HEAD_END, PanelsRenderHook::BODY_START], array_keys($hooks));
+        $this->assertSame([PanelsRenderHook::HEAD_END, PanelsRenderHook::BODY_START, PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE], array_keys($hooks));
     }
 
     public function test_palette_has_every_role_and_shade(): void
@@ -129,5 +129,30 @@ final class ThemeTest extends TestCase
         $this->assertLessThanOrEqual(Plugin::SUPPORTED_API_VERSION, $manifest['api_version']);
         $this->assertSame('Gurvinny\\Deepfield', $manifest['namespace']);
         $this->assertSame('DeepfieldPlugin', $manifest['class']);
+    }
+
+    public function test_fleet_frame_renders_only_on_the_server_list(): void
+    {
+        $plugin = new DeepfieldPlugin();
+        $this->assertSame('', $plugin->renderFleet([]));
+        $this->assertSame('', $plugin->renderFleet(['App\\Filament\\Admin\\Pages\\Dashboard']));
+        $html = $plugin->renderFleet([DeepfieldPlugin::SERVER_LIST_PAGE]);
+        $this->assertStringContainsString('id="df-fleet"', $html);
+        $this->assertStringContainsString('wire:ignore', $html);
+        foreach (['total', 'online', 'busy', 'offline'] as $key) {
+            $this->assertStringContainsString('data-df-n="'.$key.'"', $html);
+        }
+    }
+
+    public function test_telemetry_frame_renders_only_on_the_console(): void
+    {
+        $plugin = new DeepfieldPlugin();
+        $this->assertSame('', $plugin->renderTelemetry([]));
+        $this->assertSame('', $plugin->renderTelemetry([DeepfieldPlugin::SERVER_LIST_PAGE]));
+        $html = $plugin->renderTelemetry([DeepfieldPlugin::CONSOLE_PAGE]);
+        $this->assertStringContainsString('id="df-telemetry"', $html);
+        $this->assertStringContainsString('wire:ignore', $html);
+        $this->assertStringContainsString('aria-hidden="true"', $html);
+        $this->assertSame('', $plugin->renderFleet([DeepfieldPlugin::CONSOLE_PAGE]));
     }
 }

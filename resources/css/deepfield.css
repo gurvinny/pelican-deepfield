@@ -60,20 +60,50 @@
     --df-bad:         var(--danger-700);
     --df-shadow:      0 1px 2px rgb(13 19 34 / 0.05), 0 8px 24px -16px rgb(13 19 34 / 0.18);
 
+    /* Glass: every surface is a tint over a blurred sky. The blur sits on a
+       ::before layer behind each pane, never on the pane itself, because
+       backdrop-filter on a pane would capture and clip the dropdowns inside
+       it. Tints are opaque enough that text contrast holds over any part of
+       the sky, aurora included. */
+    --df-glass:       rgb(255 255 255 / 0.5);
+    --df-glass-2:     rgb(255 255 255 / 0.7);
+    --df-glass-float: rgb(255 255 255 / 0.82);
+    --df-glass-line:  rgb(255 255 255 / 0.85);
+    --df-glass-edge:  rgb(13 19 34 / 0.09);
+    --df-glass-hi:    inset 0 1px 0 rgb(255 255 255 / 0.9);
+    /* A light blur on purpose: stars behind a pane soften into points of
+       light instead of vanishing, so the sky reads through the glass. */
+    --df-blur:        blur(4px) saturate(170%);
+    --df-blur-float:  blur(16px) saturate(160%);
+
+    /* Text inset inside every pane, one rhythm for the whole panel. */
+    --df-pad-x:       clamp(1.1rem, 0.75rem + 1.1vw, 1.75rem);
+    --df-pad-y:       clamp(1rem, 0.85rem + 0.5vw, 1.375rem);
+    --df-focus:       var(--df-glass-hi), inset 0 0 0 1px color-mix(in oklab, var(--df-accent) 75%, transparent), 0 0 0 4px color-mix(in oklab, var(--df-accent) 16%, transparent);
+
     /* Read by deepfield.js for the sky canvas. */
     --df-sky-grid:    rgb(13 19 34 / 0.06);
     --df-sky-major:   rgb(13 19 34 / 0.11);
     --df-sky-star:    40 52 96;
     --df-sky-ring:    var(--primary-700);
+    --df-aurora-1:    22 180 230;   /* cyan */
+    --df-aurora-2:    124 92 230;   /* violet */
+    --df-aurora-3:    20 184 166;   /* teal */
+    --df-aurora-4:    224 82 170;   /* rose */
+    --df-aurora-5:    74 200 120;   /* green */
+    --df-aurora-alpha: 0.1;
 
     /* The console stays an instrument screen in both modes unless the admin
        lets it follow light mode (data-df-console="auto"). */
-    --df-term-bg:     #060913;
+    /* Glass, but nearly opaque: the sky only tints the screen's edges. The
+       screen colour comes from the terminal palette (head.js). */
+    --df-term-bg:     color-mix(in srgb, var(--df-term-screen, #060913) 88%, transparent);
     --df-term-line:   rgb(255 255 255 / 0.07);
     --df-term-label:  #8794af;
 
-    --df-radius:      6px;
-    --df-radius-sm:   4px;
+    --df-radius:      10px;
+    --df-radius-sm:   6px;
+    --df-radius-lg:   14px;
     --df-font-ui:     'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
     --df-font-mono:   'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --df-ease:        cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -85,10 +115,12 @@
 
 html.dark {
     --df-void:        var(--gray-950);
-    --df-surface:     color-mix(in oklab, var(--gray-900) 94%, transparent);
+    /* Panes sit a clear step above the void so they read as surfaces, not
+       holes in the sky; text pairs on them are checked in the contrast tests. */
+    --df-surface:     color-mix(in oklab, color-mix(in oklab, var(--gray-900) 62%, var(--gray-800)) 96%, transparent);
     --df-surface-2:   var(--gray-800);
-    --df-inset:       color-mix(in oklab, var(--gray-950) 70%, transparent);
-    --df-line:        var(--gray-800);
+    --df-inset:       color-mix(in oklab, var(--gray-950) 78%, transparent);
+    --df-line:        color-mix(in oklab, var(--gray-800) 55%, var(--gray-700));
     --df-line-strong: var(--gray-700);
     --df-ink:         var(--gray-50);
     --df-ink-2:       var(--gray-300);
@@ -98,12 +130,20 @@ html.dark {
     --df-ok:          var(--success-400);
     --df-warn:        var(--warning-400);
     --df-bad:         var(--danger-400);
-    --df-shadow:      none;
+    --df-shadow:      0 20px 50px -30px rgb(0 0 0 / 0.7);
+
+    --df-glass:       rgb(22 31 52 / 0.28);
+    --df-glass-2:     rgb(34 46 74 / 0.5);
+    --df-glass-float: rgb(16 23 40 / 0.8);
+    --df-glass-line:  rgb(170 190 235 / 0.13);
+    --df-glass-edge:  rgb(170 190 235 / 0.13);
+    --df-glass-hi:    inset 0 1px 0 rgb(255 255 255 / 0.07);
 
     --df-sky-grid:    rgb(135 160 215 / 0.075);
     --df-sky-major:   rgb(135 160 215 / 0.14);
     --df-sky-star:    226 233 255;
     --df-sky-ring:    var(--primary-400);
+    --df-aurora-alpha: 0.17;
 }
 
 /* ---- Page + sky ---------------------------------------------- */
@@ -127,7 +167,15 @@ body {
     height: 100vh;
     pointer-events: none;
 }
-#df-nebula    { z-index: 0; }
+#df-nebula    {
+    z-index: 0;
+    transform-origin: 70% 30%;
+    animation: df-aurora 60s ease-in-out infinite alternate;
+}
+@keyframes df-aurora {
+    from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+    to   { transform: translate3d(-1.5%, 1%, 0) scale(1.04); opacity: 1; }
+}
 #df-starfield { z-index: 1; }
 html:not(.dark) #df-starfield { opacity: 0.85; }
 
@@ -158,26 +206,53 @@ code, kbd, pre, samp,
 .fi-callout,
 .fi-empty-state:not(.fi-empty-state-not-contained),
 .fi-fieldset:not(.fi-fieldset-not-contained),
-.fi-tabs.fi-contained {
-    background: var(--df-surface);
-    border: 1px solid var(--df-line);
+.fi-tabs.fi-contained,
+.fi-simple-main,
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 {
+    position: relative;
+    isolation: isolate;
+    background: var(--df-glass);
+    border: 1px solid var(--df-glass-edge);
     border-radius: var(--df-radius);
-    box-shadow: var(--df-shadow);
+    box-shadow: var(--df-glass-hi), var(--df-shadow);
+}
+.fi-section:not(.fi-section-not-contained)::before,
+.fi-ta-ctn::before,
+.fi-wi-stats-overview-stat::before,
+.fi-callout::before,
+.fi-empty-state:not(.fi-empty-state-not-contained)::before,
+.fi-fieldset:not(.fi-fieldset-not-contained)::before,
+.fi-tabs.fi-contained::before,
+.fi-simple-main::before,
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-backdrop-filter: var(--df-blur);
+            backdrop-filter: var(--df-blur);
+}
+/* Panes inside panes are already over glass: a plain tint, no second blur. */
+:is(.fi-section, .fi-ta-ctn, .fi-modal-window, .fi-fieldset) :is(.fi-section:not(.fi-section-not-contained), .fi-fieldset:not(.fi-fieldset-not-contained), .fi-ta-ctn, .fi-callout, .fi-tabs.fi-contained)::before {
+    -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+}
+:is(.fi-section, .fi-ta-ctn, .fi-modal-window, .fi-fieldset) :is(.fi-section:not(.fi-section-not-contained), .fi-fieldset:not(.fi-fieldset-not-contained), .fi-ta-ctn, .fi-callout, .fi-tabs.fi-contained) {
+    background: color-mix(in oklab, var(--df-glass-2) 55%, transparent);
+    box-shadow: var(--df-glass-hi);
 }
 
-/* Registration marks: four L-shaped corner ticks framing each instrument.
-   Structural, not decoration: they mark the panes that hold live readings. */
+/* Registration marks: four L-shaped corner ticks, kept to the console and
+   the sign-in card, so they stay a signature instead of noise on every box. */
 .fi-section:not(.fi-section-not-contained),
 .fi-ta-ctn,
 .fi-wi-stats-overview-stat {
     position: relative;
 }
-.fi-section:not(.fi-section-not-contained)::after,
-.fi-ta-ctn::after,
-.fi-wi-stats-overview-stat::after,
 .fi-simple-main::after,
-.console-wrapper::after,
-.df-server-card::after {
+.console-wrapper::after {
     --df-tick: 9px;
     content: '';
     position: absolute;
@@ -206,22 +281,96 @@ code, kbd, pre, samp,
     color: var(--df-ink-3);
 }
 
+/* ---- Pane spacing ----------------------------------------------
+ * Filament's defaults run text close to the edge (16px in places). Every
+ * pane takes the same inset from --df-pad-x/-y, which grows a little with
+ * the viewport, and table cells line their text up with the pane header. */
+.fi-section-header,
+.fi-section-footer {
+    padding: var(--df-pad-y) var(--df-pad-x);
+}
+.fi-section-content {
+    padding: var(--df-pad-y) var(--df-pad-x) calc(var(--df-pad-y) * 1.2);
+}
+.fi-section-header-description,
+.fi-ta-header-description,
+.fi-callout-description,
+.fi-fo-field-wrp-helper-text {
+    line-height: 1.55;
+}
+.fi-ta-header,
+.fi-ta-header-toolbar {
+    padding-inline: var(--df-pad-x);
+}
+.fi-ta-header-toolbar {
+    padding-block: 0.875rem;
+}
+.fi-ta-header-cell {
+    padding-block: 0.875rem;
+}
+/* Cell text carries its own 0.75rem inset; the first and last cells add
+   the difference so text sits on the same line as the header above. */
+.fi-ta-header-cell:first-child,
+.fi-ta-cell:first-child {
+    padding-inline-start: max(0.25rem, calc(var(--df-pad-x) - 0.75rem));
+}
+.fi-ta-header-cell:last-child,
+.fi-ta-cell:last-child {
+    padding-inline-end: max(0.25rem, calc(var(--df-pad-x) - 0.75rem));
+}
+.fi-ta-ctn:not(:has(.fi-ta-content-grid)) .fi-pagination {
+    padding-inline: var(--df-pad-x);
+}
+.fi-wi-stats-overview-stat {
+    padding: calc(var(--df-pad-y) * 1.15) var(--df-pad-x);
+}
+.fi-callout {
+    padding: var(--df-pad-y) var(--df-pad-x);
+}
+.fi-fieldset:not(.fi-fieldset-not-contained) {
+    padding: var(--df-pad-y) var(--df-pad-x) calc(var(--df-pad-y) * 1.2);
+}
+.fi-empty-state:not(.fi-empty-state-not-contained) {
+    padding-inline: var(--df-pad-x);
+}
+.fi-modal-header,
+.fi-modal-footer {
+    padding-inline: var(--df-pad-x);
+}
+.fi-modal-content {
+    padding-inline: var(--df-pad-x);
+}
+.fi-simple-main {
+    padding-inline: clamp(1.5rem, 1rem + 2.5vw, 2.75rem);
+}
+.fi-dropdown-list {
+    padding: 0.375rem;
+}
+.fi-dropdown-list-item {
+    padding-inline: 0.75rem;
+}
+
 /* ---- Sidebar + topbar ----------------------------------------- */
 .fi-sidebar {
-    background: color-mix(in oklab, var(--df-void) 88%, transparent);
-    border-inline-end: 1px solid var(--df-line);
-    backdrop-filter: blur(6px);
+    background: var(--df-glass);
+    border-inline-end: 1px solid var(--df-glass-edge);
+    -webkit-backdrop-filter: var(--df-blur);
+            backdrop-filter: var(--df-blur);
 }
 .fi-sidebar-header,
 .fi-topbar,
 .fi-topbar-ctn {
-    background: color-mix(in oklab, var(--df-void) 88%, transparent);
+    background: transparent;
     box-shadow: none;
+}
+.fi-topbar {
+    background: var(--df-glass);
+    -webkit-backdrop-filter: var(--df-blur);
+            backdrop-filter: var(--df-blur);
 }
 .fi-sidebar-header,
 .fi-topbar {
-    border-bottom: 1px solid var(--df-line);
-    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--df-glass-edge);
 }
 .fi-sidebar-group-label {
     color: var(--df-ink-3);
@@ -232,15 +381,15 @@ code, kbd, pre, samp,
 }
 .fi-sidebar-item-btn:hover,
 .fi-sidebar-item-btn:focus-visible {
-    background: var(--df-surface-2);
+    background: var(--df-glass-2);
 }
 .fi-sidebar-item-label {
     color: var(--df-ink-2);
     font-weight: 500;
 }
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
-    background: var(--df-surface-2);
-    box-shadow: inset 2px 0 0 var(--df-accent);
+    background: var(--df-glass-2);
+    box-shadow: var(--df-glass-hi), inset 2px 0 0 var(--df-accent);
 }
 .fi-sidebar-item.fi-active .fi-sidebar-item-label {
     color: var(--df-ink);
@@ -281,7 +430,8 @@ code, kbd, pre, samp,
     color: var(--df-ink-2);
 }
 .fi-tabs-item.fi-active {
-    background: var(--df-surface-2);
+    background: var(--df-glass-2);
+    box-shadow: var(--df-glass-hi);
 }
 .fi-tabs-item.fi-active .fi-tabs-item-label,
 .fi-tabs-item.fi-active .fi-icon {
@@ -303,8 +453,8 @@ code, kbd, pre, samp,
     transition: background-color 150ms var(--df-ease), box-shadow 150ms var(--df-ease), color 150ms var(--df-ease);
 }
 .fi-btn:not(.fi-outlined):not(.fi-color) {
-    background: var(--df-surface);
-    box-shadow: inset 0 0 0 1px var(--df-line-strong);
+    background: var(--df-glass-2);
+    box-shadow: var(--df-glass-hi), inset 0 0 0 1px var(--df-glass-edge);
 }
 
 /* ---- Badges: catalogue labels --------------------------------- */
@@ -318,12 +468,28 @@ code, kbd, pre, samp,
 
 /* ---- Inputs --------------------------------------------------- */
 .fi-input-wrp {
-    background: var(--df-inset);
+    background: color-mix(in oklab, var(--df-inset) 70%, transparent);
     border-radius: var(--df-radius-sm);
-    box-shadow: inset 0 0 0 1px var(--df-line-strong);
+    box-shadow: inset 0 0 0 1px var(--df-glass-edge), inset 0 1px 2px rgb(0 0 0 / 0.08);
 }
+/* One focus language: the field's own edge lights and a soft halo follows
+   its radius. The control inside draws nothing, so no square outline or
+   Filament ring shows through a rounded field. */
 .fi-input-wrp:focus-within {
-    box-shadow: inset 0 0 0 1px var(--df-accent), 0 0 0 3px color-mix(in oklab, var(--df-accent) 22%, transparent);
+    box-shadow: var(--df-focus);
+}
+.fi-input-wrp.fi-invalid {
+    box-shadow: inset 0 0 0 1px var(--df-bad);
+}
+.fi-input-wrp.fi-invalid:focus-within {
+    box-shadow: inset 0 0 0 1px var(--df-bad), 0 0 0 4px color-mix(in oklab, var(--df-bad) 18%, transparent);
+}
+.fi-input-wrp :is(input, textarea, select, .fi-input, .fi-select-input, .fi-select-input-btn):is(:focus, :focus-visible),
+.fi-input-wrp .choices:is(:focus, :focus-visible, :focus-within) .choices__inner {
+    outline: none;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-shadow: 0 0 #0000;
 }
 .fi-input-wrp-prefix,
 .fi-input-wrp-suffix {
@@ -340,15 +506,17 @@ code, kbd, pre, samp,
 .fi-modal-window,
 .fi-dropdown-panel,
 .fi-no-notification {
-    background: var(--df-surface);
-    border: 1px solid var(--df-line-strong);
+    background: var(--df-glass-float);
+    border: 1px solid var(--df-glass-edge);
     border-radius: var(--df-radius);
+    box-shadow: var(--df-glass-hi), 0 24px 60px -24px rgb(13 19 34 / 0.35);
+    -webkit-backdrop-filter: var(--df-blur-float);
+            backdrop-filter: var(--df-blur-float);
 }
 html.dark .fi-modal-window,
 html.dark .fi-dropdown-panel,
 html.dark .fi-no-notification {
-    background: var(--gray-900);
-    box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.7);
+    box-shadow: var(--df-glass-hi), 0 24px 60px -20px rgb(0 0 0 / 0.7);
 }
 .fi-modal-window.fi-modal-slide-over {
     border-radius: 0;
@@ -429,54 +597,30 @@ html:not(.dark) .fi-modal-close-overlay {
  * class drives the corner marks, so the card's state reads from the frame. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) {
     position: relative;
-    border-radius: var(--df-radius);
+    border-radius: var(--df-radius-lg);
 }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color)::after {
-    --df-tick: 9px;
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    left  / var(--df-tick) 1px,
-        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    left  / 1px var(--df-tick),
-        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    right / var(--df-tick) 1px,
-        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    right / 1px var(--df-tick),
-        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom left  / var(--df-tick) 1px,
-        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom left  / 1px var(--df-tick),
-        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom right / var(--df-tick) 1px,
-        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom right / 1px var(--df-tick);
-    background-repeat: no-repeat;
-}
+
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color-success) { --df-mark-c: var(--df-ok); }
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color-warning) { --df-mark-c: var(--df-warn); }
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color-danger)  { --df-mark-c: var(--df-bad); }
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color-gray)    { --df-mark-c: var(--df-mark); }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 {
-    background: var(--df-surface);
-    border: 1px solid var(--df-line);
-    border-radius: var(--df-radius);
-}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-info),
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-primary) { --df-mark-c: var(--df-accent); }
+
 
 /* Resource gauges: square ends, a fine tick scale every tenth. */
 [role='progressbar'] {
-    border-radius: 2px !important; /* Pelican sets rounded-full via a class and height inline */
-    height: 6px !important;
+    border-radius: 999px !important; /* Pelican sets the height inline */
+    height: 4px !important;
     background-color: var(--df-surface-2) !important;
 }
 [role='progressbar'] > div {
-    border-radius: 0 !important;
-}
-[role='progressbar']::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--df-surface) calc(10% - 1px) 10%);
+    border-radius: inherit !important;
 }
 [role='progressbar'] + span {
     font-family: var(--df-font-mono);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
+    color: var(--df-ink-3);
     font-variant-numeric: tabular-nums;
 }
 
@@ -495,44 +639,883 @@ html:not(.dark) .fi-modal-close-overlay {
     padding-inline: 0;
 }
 
+/* ---- Server list: the hero -------------------------------------
+ * The page that lists your servers is the one people open most, so it gets
+ * room: a large heading, a live fleet strip under it (#df-fleet, filled by
+ * deepfield.js), tabs as a segmented control with count pills, and the cards
+ * floating on the sky instead of boxed inside a table pane. Scoped with
+ * :has(#df-fleet), which only the server list renders. */
+.fi-page:has(#df-fleet) .fi-header {
+    padding-top: clamp(0.5rem, 2vw, 1.75rem);
+}
+.fi-page:has(#df-fleet) .fi-header-heading {
+    font-size: clamp(2rem, 1.35rem + 2.2vw, 3rem);
+    line-height: 1.05;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+.df-fleet {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 2rem;
+    padding-bottom: 0.25rem;
+}
+.df-fleet[hidden] { display: none; }
+.df-fleet-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--df-ink-2);
+    font-size: 0.875rem;
+}
+.df-fleet-total { font-variant-numeric: tabular-nums; }
+.df-fleet-total [data-df-n] { color: var(--df-ink); font-weight: 600; }
+.df-fleet-pulse {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--df-mark);
+}
+.df-fleet[data-state='all']  .df-fleet-pulse { background: var(--df-ok); }
+.df-fleet[data-state='some'] .df-fleet-pulse { background: var(--df-warn); }
+.df-fleet[data-state='all'] .df-fleet-pulse::after,
+.df-fleet[data-state='some'] .df-fleet-pulse::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: df-ping 2.8s var(--df-ease) infinite;
+}
+@keyframes df-ping {
+    0%   { transform: scale(1); opacity: 0.55; }
+    70%, 100% { transform: scale(3.2); opacity: 0; }
+}
+.df-fleet-cells {
+    display: flex;
+    gap: 0;
+}
+.df-fleet-cell {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0 1.25rem;
+    border-inline-start: 1px solid var(--df-line);
+}
+.df-fleet-cell:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.df-fleet-n {
+    font-family: var(--df-font-mono);
+    font-size: 1.5rem;
+    line-height: 1.1;
+    font-weight: 500;
+    color: var(--df-ink);
+    font-variant-numeric: tabular-nums;
+}
+.df-fleet-cell[data-df-cell='online']  .df-fleet-n { color: var(--df-ok); }
+.df-fleet-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--df-ink-3);
+}
+@media (max-width: 639px) {
+    /* Three equal segments; label over count, so long labels never clip. */
+    .fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs {
+        width: 100%;
+        padding: 3px;
+        border-radius: var(--df-radius-lg);
+        overflow: visible;
+    }
+    .fi-page:has(#df-fleet) .fi-tabs .fi-sc-tabs-tablist {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        width: 100%;
+        gap: 0;
+    }
+    .fi-page:has(#df-fleet) .fi-tabs-item {
+        flex-direction: column;
+        justify-content: center;
+        padding: 0.45rem 0.35rem;
+        gap: 0.25rem;
+        border-radius: var(--df-radius);
+        text-align: center;
+        white-space: normal;
+        line-height: 1.15;
+    }
+    .fi-page:has(#df-fleet) .fi-tabs-item-label {
+        font-size: 0.8rem;
+    }
+    .fi-page:has(#df-fleet) .fi-tabs-item .fi-badge {
+        min-width: 1.15rem;
+        padding: 0 0.3rem;
+    }
+    .df-fleet { gap: 0.75rem; }
+    .df-fleet-cells { width: 100%; }
+    .df-fleet-cell { flex: 1; padding: 0 0.75rem; }
+    .df-fleet-n { font-size: 1.25rem; }
+    .df-fleet-label { font-size: 0.65rem; letter-spacing: 0.02em; }
+}
+
+/* Tabs: a segmented control. Counts sit in quiet pills; the active one is lit. */
+.fi-page:has(#df-fleet) .fi-tabs {
+    display: inline-flex;
+    width: auto;
+    max-width: 100%;
+    margin-inline: 0;
+    padding: 4px;
+    gap: 2px;
+    background: var(--df-glass);
+    border: 1px solid var(--df-glass-edge);
+    border-radius: 999px;
+    box-shadow: var(--df-glass-hi);
+}
+.fi-page:has(#df-fleet) .fi-tabs-item {
+    border-radius: 999px;
+    padding: 0.45rem 0.9rem;
+    gap: 0.5rem;
+}
+.fi-page:has(#df-fleet) .fi-tabs-item.fi-active {
+    background: var(--df-glass-2);
+    box-shadow: var(--df-glass-hi), inset 0 0 0 1px var(--df-glass-edge);
+}
+.fi-page:has(#df-fleet) .fi-tabs-item .fi-badge {
+    min-width: 1.5rem;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 0.05rem 0.45rem;
+    background: var(--df-inset);
+    color: var(--df-ink-2);
+    box-shadow: inset 0 0 0 1px var(--df-line);
+}
+.fi-page:has(#df-fleet) .fi-tabs-item.fi-active .fi-badge {
+    background: color-mix(in oklab, var(--df-accent) 16%, transparent);
+    color: var(--df-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--df-accent) 45%, transparent);
+}
+
+/* Filament stretches the tab bar across the page (its parent is a flex
+   column), which left a long empty pill above the cards. It hugs its tabs. */
+.fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs {
+    align-self: flex-start;
+    width: max-content;
+    max-width: 100%;
+}
+.fi-page:has(#df-fleet) .fi-tabs-item {
+    padding-block: 0.4rem;
+}
+/* Wide screens: the tabs move into the toolbar row, left of the search,
+   whose left half is otherwise empty. Their schema cell collapses to no
+   height and the tabs drop by the schema gap plus the toolbar's padding,
+   centred on the 40px search field. Grid layout only: in list layout the
+   toolbar is inside the table's pane. */
+@media (min-width: 1024px) {
+    .fi-page:has(#df-fleet):has(.fi-ta-content-grid) .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
+        position: relative;
+        z-index: 3;
+        height: 0;
+    }
+    .fi-page:has(#df-fleet):has(.fi-ta-content-grid) .fi-sc-tabs > .fi-tabs {
+        transform: translateY(calc(1.5rem + 0.875rem + 20px)) translateY(-50%);
+    }
+    .fi-page:has(#df-fleet):has(.fi-ta-content-grid) .fi-ta-header-toolbar {
+        min-height: calc(40px + 1.75rem);
+    }
+}
+
+/* The grid of cards floats on the sky: no table pane around it. */
+.fi-ta-ctn:has(.fi-ta-content-grid) {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+.fi-ta-ctn:has(.fi-ta-content-grid)::before {
+    display: none;
+}
+.fi-ta-ctn:has(.fi-ta-content-grid) .fi-ta-header-toolbar {
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+}
+.fi-ta-ctn:has(.fi-ta-content-grid) .fi-ta-content-ctn,
+.fi-ta-ctn:has(.fi-ta-content-grid) .fi-ta-content {
+    background: transparent;
+    border: 0;
+}
+.fi-ta-content-grid {
+    gap: 1rem;
+    padding: 0;
+}
+.fi-ta-ctn:has(.fi-ta-content-grid) .fi-ta-record {
+    background: transparent;
+    box-shadow: none;
+}
+.fi-ta-ctn:has(.fi-ta-content-grid) .fi-pagination {
+    padding-inline: 0;
+    border: 0;
+}
+
+/* Server cards. Pelican's left status strip becomes a lit hairline along the
+   top edge, the state also tints the corner marks and a faint glow in the
+   corner, and a running server's status light breathes. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .fi-color {
+    inset: 0 18px auto 18px;
+    width: auto;
+    height: 1px;
+    border-radius: 0;
+    z-index: 1;
+    background-color: transparent !important; /* Pelican paints it inline */
+    background-image: linear-gradient(90deg, transparent, var(--df-mark-c, var(--df-mark)) 30%, var(--df-mark-c, var(--df-mark)) 70%, transparent);
+    opacity: 0.9;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 {
+    position: relative;
+    min-height: 100%;
+    padding: calc(var(--df-pad-y) * 1.05) var(--df-pad-x) var(--df-pad-y);
+    background:
+        radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--df-mark-c, var(--df-mark)) 10%, transparent), transparent 55%),
+        var(--df-glass);
+    color: var(--df-ink);
+    border: 1px solid var(--df-glass-edge);
+    border-radius: var(--df-radius-lg);
+    transition: border-color 200ms var(--df-ease), transform 200ms var(--df-ease), box-shadow 200ms var(--df-ease);
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-danger) > .flex-1,
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-gray) > .flex-1 {
+    background:
+        radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--df-mark-c, var(--df-mark)) 5%, transparent), transparent 55%),
+        var(--df-glass);
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 {
+    border-color: color-mix(in oklab, var(--df-mark-c, var(--df-mark)) 45%, var(--df-line-strong));
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.55);
+}
+html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 {
+    box-shadow: 0 14px 32px -20px rgb(13 19 34 / 0.3);
+}
+/* The server's picture (its own icon, else its egg's), imprinted in the
+   glass on the right, behind the gauges: greyed, etched with a one-pixel
+   light and dark edge, blended into the pane and fading out towards the
+   name. It sits below the content in the card's own stacking context, so it
+   never covers text. Pelican's inline style sizes and places it; these
+   override that. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
+    inset: 0 0 0 auto !important;
+    z-index: -1;
+    width: min(55%, 400px);
+    max-width: none !important;
+    max-height: none !important;
+    background-position: right 1.25rem top 1rem !important;
+    background-size: auto 62% !important;
+    opacity: 0.32 !important;
+    mix-blend-mode: overlay;
+    filter: grayscale(1) blur(1.2px) drop-shadow(0 1px 0 rgb(255 255 255 / 0.22)) drop-shadow(0 -1px 0 rgb(0 0 0 / 0.4));
+    /* Faded on all four sides so no edge of the picture shows. */
+    -webkit-mask-image:
+        linear-gradient(to left, transparent 0, #000 14%, #000 34%, transparent 82%),
+        linear-gradient(to bottom, transparent 0, #000 14%, #000 48%, transparent 80%);
+    -webkit-mask-composite: source-in;
+            mask-image:
+        linear-gradient(to left, transparent 0, #000 14%, #000 34%, transparent 82%),
+        linear-gradient(to bottom, transparent 0, #000 14%, #000 48%, transparent 80%);
+            mask-composite: intersect;
+    transition: opacity 250ms var(--df-ease);
+}
+@media (max-width: 639px) {
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
+        width: 38%;
+        background-size: auto 46% !important;
+    }
+}
+html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
+    opacity: 0.14 !important;
+    mix-blend-mode: multiply;
+    filter: grayscale(1) contrast(1.1) drop-shadow(0 1px 0 rgb(255 255 255 / 0.9));
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 > div[style*='background'] {
+    opacity: 0.45 !important;
+}
+html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 > div[style*='background'] {
+    opacity: 0.2 !important;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .flex-1 .flex-1 {
+    background: transparent;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) h2 {
+    font-size: clamp(1.25rem, 1.1rem + 0.4vw, 1.45rem);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--df-ink);
+    line-height: 1.2;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) h2 > span {
+    display: inline-block;
+    margin-inline-start: 0.35rem;
+    font-family: var(--df-font-mono);
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--df-ink-3);
+    letter-spacing: 0;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .flex-1 > div > p,
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .text-left p {
+    color: var(--df-ink-2);
+    font-size: 0.95rem;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) [role='progressbar'] + span {
+    font-size: 0.8rem;
+}
+/* Network column: label quiet, address in mono. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .sm\:block p:first-child {
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--df-ink-3);
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .sm\:block p:last-child {
+    font-family: var(--df-font-mono);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--df-ink);
+}
+/* Status light: a running server breathes. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .fi-icon-btn {
+    position: relative;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-success) .flex.items-center > .fi-icon-btn:first-child::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--df-ok) 50%, transparent);
+    animation: df-breathe 3.2s ease-in-out infinite;
+}
+@keyframes df-breathe {
+    0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--df-ok) 45%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 10px color-mix(in oklab, var(--df-ok) 0%, transparent); }
+}
+
+/* ---- Search ----------------------------------------------------
+ * Every table's search: a pill with the icon lit on focus, and a "/" hint on
+ * wide screens (deepfield.js focuses the field on that key). */
+.fi-ta-search-field .fi-input-wrp {
+    border-radius: 999px;
+    min-height: 2.5rem;
+    min-width: min(100%, 20rem);
+    padding-inline: 0.35rem 0.6rem;
+    background: var(--df-glass);
+    box-shadow: var(--df-glass-hi), inset 0 0 0 1px var(--df-glass-edge);
+    -webkit-backdrop-filter: var(--df-blur);
+            backdrop-filter: var(--df-blur);
+    transition: box-shadow 150ms var(--df-ease), min-width 250ms var(--df-ease);
+}
+.fi-ta-search-field .fi-input-wrp:focus-within {
+    min-width: min(100%, 26rem);
+    box-shadow: var(--df-focus);
+}
+.fi-ta-search-field .fi-input-wrp:focus-within .fi-input-wrp-prefix .fi-icon {
+    color: var(--df-accent);
+}
+.fi-ta-search-field input::placeholder {
+    color: var(--df-ink-3);
+}
+@media (min-width: 768px) {
+    .fi-ta-search-field .fi-input-wrp::after {
+        content: '/';
+        align-self: center;
+        display: grid;
+        place-items: center;
+        min-width: 1.4rem;
+        height: 1.4rem;
+        border-radius: 5px;
+        font: 500 0.72rem/1 var(--df-font-mono);
+        color: var(--df-ink-3);
+        box-shadow: inset 0 0 0 1px var(--df-line-strong);
+        transition: opacity 150ms var(--df-ease);
+    }
+    .fi-ta-search-field .fi-input-wrp:focus-within::after {
+        opacity: 0;
+    }
+}
+
+/* ---- Server console page: the telemetry deck -------------------
+ * Pelican stacks six stat boxes, the console and four charts in one long
+ * column. On a wide screen the page becomes a deck instead: the console on
+ * the left at a height that fits the screen, and on the right a live
+ * telemetry pane (gauges over a stream chart)
+ * (#df-telemetry, drawn by deepfield.js) under a readout panel, the two forming
+ * one instrument the same height as the console. Charts sit in a row of four
+ * underneath. The widget grid is display:contents so its widgets can share
+ * one grid with the telemetry pane; widgets added by other plugins span the width.
+ * Narrower screens stack: readouts, console, charts. */
+.fi-console-page {
+    --df-gap: clamp(0.875rem, 0.6rem + 0.8vw, 1.5rem);
+}
+.fi-console-page .fi-wi {
+    gap: var(--df-gap);
+}
+
+/* Readouts: one glass panel of instrument rows, not six cards. */
+.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    /* Six readouts: three columns fill two even rows. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    overflow: hidden;
+    background: var(--df-glass);
+    border: 1px solid var(--df-glass-edge);
+    border-radius: var(--df-radius-lg);
+    box-shadow: var(--df-glass-hi), var(--df-shadow);
+}
+.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block))::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-backdrop-filter: var(--df-blur);
+            backdrop-filter: var(--df-blur);
+}
+/* Filament wraps each block in a grid cell and pads the widget; the panel
+   is the schema grid itself, flush, its cells auto-placed. */
+.fi-console-page .fi-wi-stats-overview,
+.fi-console-page .fi-wi-stats-overview > * {
+    padding: 0;
+}
+.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
+    margin: 0;
+    padding: 0;
+}
+.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) > * {
+    grid-column: auto;
+    min-width: 0;
+}
+.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) .fi-sc-component {
+    height: 100%;
+}
+/* Hairlines between rows and columns; the panel clips the outer ones. */
+.fi-console-page .fi-small-stat-block {
+    padding: 0.75rem 1.1rem;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    border-bottom: 1px solid var(--df-glass-edge);
+    border-inline-end: 1px solid var(--df-glass-edge);
+    margin: 0 -1px -1px 0;
+    overflow: hidden;
+}
+.fi-console-page .fi-small-stat-block > span {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+}
+.fi-console-page .fi-small-stat-block > span > span:first-child {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--df-ink-3);
+}
+.fi-console-page .fi-small-stat-block > span > span:last-child {
+    font-family: var(--df-font-mono);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--df-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.fi-console-page .fi-small-stat-block:first-child > span > span:last-child {
+    font-family: var(--df-font-ui);
+    font-size: 1rem;
+    font-weight: 600;
+}
+.fi-console-page .fi-small-stat-block .cursor-pointer:hover > span:last-child {
+    color: var(--df-accent);
+}
+@media (max-width: 639px) {
+    .fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fi-console-page .fi-small-stat-block {
+        padding: 0.6rem 0.85rem;
+    }
+}
+/* Below the deck, long values ("2.41 GiB / 4.00 GiB") wrap instead of
+   clipping. */
+@media (max-width: 1279px) {
+    .fi-console-page .fi-small-stat-block > span > span:last-child {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: 0.85rem;
+    }
+}
+
+/* Chart panes: compact headers, a lit hairline along the top. */
+.fi-console-page .fi-wi-chart .fi-section-header {
+    padding-block: 0.7rem;
+}
+.fi-console-page .fi-wi-chart .fi-section-header-heading {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--df-ink-2);
+}
+.fi-console-page .fi-wi-chart .fi-section:not(.fi-section-not-contained)::after {
+    content: '';
+    position: absolute;
+    inset: 0 18px auto 18px;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--df-accent) 70%, transparent), transparent);
+}
+
+/* The console holds a height that fits the screen; the terminal refits its
+   rows to it (Pelican's FitAddon, nudged by deepfield.js on resize). */
+.fi-console-page #terminal {
+    height: clamp(320px, 58vh, 560px);
+    min-height: 0;
+    max-height: none;
+}
+
+/* Telemetry panel: wide screens only (shown in the media query below). */
+.df-tele {
+    display: none;
+}
+@media (min-width: 1280px) {
+    .fi-console-page .fi-page-content:has(> #df-telemetry) {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: var(--df-gap);
+        align-items: start;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > * {
+        grid-column: 1 / -1;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi {
+        display: contents;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > * {
+        grid-column: 1 / -1;
+    }
+    .fi-console-page .fi-page-content > #df-telemetry {
+        grid-column: 9 / span 4;
+        grid-row: 2;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :has(.console-wrapper) {
+        grid-column: 1 / span 8;
+        grid-row: 1 / span 2;
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-stats-overview, :has(.fi-small-stat-block)) {
+        grid-column: 9 / span 4;
+        grid-row: 1;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-chart, :has(.fi-wi-chart)) {
+        grid-column: auto / span 3;
+    }
+    /* Console fills the deck's height; the right column sets it. */
+    .fi-console-page .fi-page-content:has(> #df-telemetry) .console-wrapper {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) #terminal {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 360px;
+    }
+
+    /* Telemetry: its own pane, the same shape as the readouts under it. */
+    .df-tele {
+        display: block;
+        position: relative;
+        isolation: isolate;
+        padding: 0.85rem 1.1rem 0.75rem;
+        background: var(--df-glass);
+        border: 1px solid var(--df-glass-edge);
+        border-radius: var(--df-radius-lg);
+        box-shadow: var(--df-glass-hi), var(--df-shadow);
+    }
+    .df-tele::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        -webkit-backdrop-filter: var(--df-blur);
+                backdrop-filter: var(--df-blur);
+    }
+    /* Readouts above the telemetry: one column of label / value rows. */
+    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
+        grid-template-columns: 1fr;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-small-stat-block {
+        padding: 0.6rem 1.1rem;
+        border-inline-end: 0;
+        margin-inline-end: 0;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-small-stat-block > span {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: baseline;
+        gap: 1rem;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-small-stat-block > span > span:last-child {
+        text-align: end;
+    }
+}
+.df-tele-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+.df-tele-title {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--df-ink-2);
+}
+.df-tele-state {
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font: 500 0.72rem/1.3 var(--df-font-mono);
+    color: var(--df-ink-2);
+    box-shadow: inset 0 0 0 1px var(--df-glass-edge);
+}
+.df-tele-state[data-state='running']  { color: var(--df-ok); }
+.df-tele-state[data-state='starting'] { color: var(--df-warn); }
+.df-tele-state[data-state='offline']  { color: var(--df-bad); }
+.df-tele-canvas {
+    display: block;
+    width: 100%;
+}
+
+/* ---- Power switches (console header) ----------------------------
+ * Pelican's Start / Restart / Stop (or Kill) button group becomes a row of
+ * separate keys, no tray behind them. Each key stands proud on a 3px edge and sinks when
+ * pressed. A key that cannot be used right now sits pressed in, latched, and
+ * Start and Stop carry an indicator that lights when latched: Start lit
+ * green means the server is up, Stop lit red means it is down. Colours stay
+ * Filament's, so label contrast is unchanged. */
+.fi-console-page .fi-header .fi-btn-group {
+    display: inline-flex;
+    gap: 8px;
+    padding: 0 0 3px; /* room for the keys' under-edge */
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+}
+.fi-console-page .fi-header .fi-btn-group > .fi-btn,
+.fi-console-page .fi-header .fi-btn-group .fi-btn {
+    position: relative;
+    border-radius: var(--df-radius); /* the group squares inner corners */
+    margin: 0;
+    padding-inline: 1rem 1.15rem;
+    gap: 0.5rem;
+    transform: translateY(-1px);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.22),
+        inset 0 -1px 0 rgb(0 0 0 / 0.2),
+        0 3px 0 0 color-mix(in oklab, var(--gray-950) 70%, var(--df-void)),
+        0 8px 14px -8px rgb(0 0 0 / 0.6);
+    transition: transform 80ms var(--df-ease), box-shadow 80ms var(--df-ease), filter 150ms var(--df-ease);
+}
+html:not(.dark) .fi-console-page .fi-header .fi-btn-group .fi-btn {
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.35),
+        inset 0 -1px 0 rgb(0 0 0 / 0.12),
+        0 3px 0 0 var(--gray-300),
+        0 8px 14px -8px rgb(13 19 34 / 0.35);
+}
+.fi-console-page .fi-header .fi-btn-group .fi-btn:not(:disabled):not(.fi-disabled):hover {
+    filter: brightness(1.07);
+}
+/* Pressed, and latched. */
+.fi-console-page .fi-header .fi-btn-group .fi-btn:not(:disabled):not(.fi-disabled):active,
+.fi-console-page .fi-header .fi-btn-group .fi-btn:is(:disabled, .fi-disabled) {
+    transform: translateY(2px);
+    box-shadow:
+        inset 0 2px 5px rgb(0 0 0 / 0.38),
+        inset 0 0 0 1px rgb(0 0 0 / 0.15),
+        0 0 0 0 transparent;
+}
+.fi-console-page .fi-header .fi-btn-group .fi-btn:is(:disabled, .fi-disabled) {
+    filter: saturate(0.55) brightness(0.82);
+    opacity: 1;
+}
+/* Indicators. */
+.fi-console-page .fi-header .fi-btn-group .fi-btn:is(.fi-color-primary, .fi-color-danger)::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.3);
+    box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.4);
+    transition: background-color 200ms, box-shadow 200ms;
+}
+.fi-console-page .fi-header .fi-btn-group .fi-btn.fi-color-primary:is(:disabled, .fi-disabled)::after {
+    background: var(--success-400);
+    box-shadow: 0 0 6px 1px color-mix(in oklab, var(--success-400) 70%, transparent);
+}
+.fi-console-page .fi-header .fi-btn-group .fi-btn.fi-color-danger:is(:disabled, .fi-disabled)::after {
+    background: var(--danger-400);
+    box-shadow: 0 0 6px 1px color-mix(in oklab, var(--danger-400) 70%, transparent);
+}
+.fi-console-page .fi-header .fi-btn-group .fi-btn:focus-visible {
+    box-shadow: var(--df-focus);
+}
+@media (prefers-reduced-motion: reduce) {
+    .fi-console-page .fi-header .fi-btn-group .fi-btn {
+        transition: none;
+    }
+}
+
 /* ---- Server console -------------------------------------------- */
 .console-wrapper {
     position: relative;
     background: var(--df-term-bg);
-    border: 1px solid var(--df-line-strong);
+    border: 1px solid var(--df-glass-edge);
     border-bottom: 0;
-    border-radius: var(--df-radius) var(--df-radius) 0 0;
-    padding-top: 36px;
+    border-radius: var(--df-radius-lg) var(--df-radius-lg) 0 0;
+    padding-top: 40px;
     isolation: isolate;
+    box-shadow: var(--df-glass-hi), var(--df-shadow);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+            backdrop-filter: blur(14px) saturate(150%);
 }
 /* Instrument title bar. The copy/download tools (rc.4) sit inside it. */
 .console-wrapper::before {
     content: '';
     position: absolute;
     inset: 0 0 auto 0;
-    height: 36px;
+    height: 40px;
     border-bottom: 1px solid var(--df-term-line);
     background:
-        radial-gradient(circle at 16px 50%, var(--df-ok) 0 3px, transparent 3.5px),
-        linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03));
-    border-radius: var(--df-radius) var(--df-radius) 0 0;
+        radial-gradient(circle at 20px 50%, var(--df-ok) 0 3.5px, color-mix(in oklab, var(--df-ok) 30%, transparent) 4px, transparent 8px),
+        linear-gradient(rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.035));
+    border-radius: var(--df-radius-lg) var(--df-radius-lg) 0 0;
     z-index: 1;
     pointer-events: none;
 }
-.console-tools {
-    top: 4px;
-    right: 8px;
-    gap: 4px;
+/* Title-bar content (added by deepfield.js): name left, metrics right,
+   clear of the status light and of the copy/download tools. */
+.df-term-bar {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 40px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0 104px 0 34px;
+    pointer-events: none;
+    font: 500 0.75rem/1 var(--df-font-mono);
+    color: var(--df-term-label);
+}
+.df-term-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--df-font-ui);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #e6ebf7;
+}
+html:not(.dark) body[data-df-console='auto'] .df-term-name {
+    color: var(--gray-950);
+}
+.df-term-metrics {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-shrink: 0;
+}
+.df-metric {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    column-gap: 0.4rem;
+    row-gap: 3px;
+    align-items: baseline;
+}
+.df-metric-k {
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+}
+.df-metric-v {
+    min-width: 3ch;
+    text-align: end;
+    color: #e6ebf7;
+    font-variant-numeric: tabular-nums;
+}
+html:not(.dark) body[data-df-console='auto'] .df-metric-v {
+    color: var(--gray-950);
+}
+.df-metric-bar {
+    grid-column: 1 / -1;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--df-term-line);
+    overflow: hidden;
+}
+.df-metric-bar > i {
+    display: block;
+    height: 100%;
+    width: calc(var(--f, 0) * 100%);
+    background: var(--df-ok);
+    transition: width 600ms var(--df-ease), background-color 300ms;
+}
+.df-metric[data-level='warn'] .df-metric-bar > i { background: var(--df-warn); }
+.df-metric[data-level='bad']  .df-metric-bar > i { background: var(--df-bad); }
+.df-metric[data-level='warn'] .df-metric-v { color: var(--df-warn); }
+.df-metric[data-level='bad']  .df-metric-v { color: var(--df-bad); }
+@media (max-width: 639px) {
+    .df-metric[data-key='disk'] { display: none; }
+    .df-term-metrics { gap: 0.7rem; }
+}
+.console-wrapper > .console-tools {
+    /* Pelican's console.css loads after this sheet with the same selector
+       weight (right: 22px, gap: 2px, half opacity until hover), so these are
+       scoped one level deeper. The tools get their own slot at the end of the
+       title bar: full bar height, a divider, even spacing, always visible. */
+    top: 0;
+    right: 0;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 9px;
+    border-inline-start: 1px solid var(--df-term-line);
     opacity: 1;
     z-index: 3;
 }
-.console-tools .fi-icon-btn {
+.console-wrapper > .console-tools .fi-icon-btn {
     width: 28px;
     height: 28px;
+    margin: 0;
+    border-radius: var(--df-radius-sm);
     color: var(--df-term-label);
 }
-.console-tools .fi-icon-btn:hover,
-.console-tools .fi-icon-btn:focus-visible {
+.console-wrapper > .console-tools .fi-icon-btn:hover,
+.console-wrapper > .console-tools .fi-icon-btn:focus-visible {
     color: #e6ebf7;
     background: rgb(255 255 255 / 0.08);
 }
@@ -541,7 +1524,7 @@ html:not(.dark) .fi-modal-close-overlay {
     position: relative;
     background: transparent;
     border-radius: 0;
-    padding: 0.5rem 0.25rem 0.25rem;
+    padding: 0.75rem 0.75rem 0.5rem 1rem;
     min-height: 320px;
     max-height: min(70vh, 720px);
     overflow: hidden;
@@ -565,18 +1548,28 @@ html:not(.dark) .fi-modal-close-overlay {
    inline radius on its wrapper; the variables make it follow the palette. */
 .console-wrapper + div:has(#send-command) {
     background: var(--df-term-bg);
-    border: 1px solid var(--df-line-strong);
+    border: 1px solid var(--df-glass-edge);
     border-top: 1px solid var(--df-term-line);
-    border-radius: 0 0 var(--df-radius) var(--df-radius) !important;
-    padding-inline: 0.75rem;
+    border-radius: 0 0 var(--df-radius-lg) var(--df-radius-lg) !important;
+    padding-inline: 1rem;
+    gap: 0.25rem;
     color: var(--df-term-label);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+            backdrop-filter: blur(14px) saturate(150%);
+    transition: box-shadow 150ms var(--df-ease);
+}
+.console-wrapper + div:has(#send-command):focus-within {
+    color: var(--df-accent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--df-accent) 55%, transparent);
 }
 #send-command {
     background: transparent;
     color: #e6ebf7;
     font-family: var(--df-font-mono);
     font-size: 0.875rem;
-    padding: 0.7rem 0.5rem;
+    padding: 0.85rem 0.5rem;
+    outline: none;
+    box-shadow: none;
 }
 #send-command::placeholder {
     color: var(--df-term-label);
@@ -584,12 +1577,12 @@ html:not(.dark) .fi-modal-close-overlay {
 
 /* Console following light mode (setting off). */
 body[data-df-console='auto'] {
-    --df-term-bg: #ffffff;
+    --df-term-bg: color-mix(in srgb, #ffffff 90%, transparent);
     --df-term-line: var(--gray-200);
     --df-term-label: var(--gray-600);
 }
 html.dark body[data-df-console='auto'] {
-    --df-term-bg: #060913;
+    --df-term-bg: color-mix(in srgb, var(--df-term-screen, #060913) 88%, transparent);
     --df-term-line: rgb(255 255 255 / 0.07);
     --df-term-label: #8794af;
 }
@@ -644,7 +1637,7 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
 }
 .console-wrapper:has(#terminal.df-idle)::before {
     background:
-        radial-gradient(circle at 16px 50%, var(--df-mark) 0 3px, transparent 3.5px),
+        radial-gradient(circle at 20px 50%, var(--df-mark) 0 3.5px, transparent 4px),
         linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03));
 }
 
@@ -696,11 +1689,7 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
     background: transparent;
 }
 .fi-simple-main {
-    position: relative;
-    background: var(--df-surface);
-    border: 1px solid var(--df-line);
-    border-radius: var(--df-radius);
-    box-shadow: var(--df-shadow);
+    border-radius: var(--df-radius-lg);
 }
 
 /* ---- Links, focus, scrollbars --------------------------------- */
@@ -708,8 +1697,28 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
     color: var(--df-accent);
 }
 :focus-visible {
-    outline: 2px solid var(--df-accent);
+    outline: 2px solid color-mix(in oklab, var(--df-accent) 80%, transparent);
     outline-offset: 2px;
+}
+/* Buttons, tabs and nav items take the halo instead of a hard outline. */
+:is(.fi-btn, .fi-icon-btn, .fi-tabs-item, .fi-sidebar-item-btn, .fi-dropdown-list-item, .fi-link, .fi-pagination-item-btn):focus-visible {
+    outline: none;
+    box-shadow: var(--df-focus);
+}
+.fi-user-menu-trigger:focus-visible,
+.fi-user-menu-trigger:focus-visible .fi-avatar {
+    outline: none;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--df-accent) 75%, transparent), 0 0 0 5px color-mix(in oklab, var(--df-accent) 16%, transparent);
+}
+.fi-select-input-placeholder {
+    color: var(--df-ink-3);
+}
+.fi-checkbox-input:focus-visible,
+.fi-radio-input:focus-visible,
+.fi-toggle:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--df-accent) 28%, transparent);
 }
 * {
     scrollbar-color: var(--df-line-strong) transparent;
@@ -717,14 +1726,23 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
 
 /* ---- Motion ----------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-    .console-wrapper:has(#terminal.df-bell-flash) {
+    .console-wrapper:has(#terminal.df-bell-flash),
+    .df-fleet-pulse::after,
+    .fi-icon-btn::after,
+    #df-nebula {
         animation: none;
+    }
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 {
+        transform: none;
     }
     .fi-btn,
     .fi-icon-btn {
         transition: none;
     }
 }
-body[data-df-motion='0'] .console-wrapper:has(#terminal.df-bell-flash) {
+body[data-df-motion='0'] .console-wrapper:has(#terminal.df-bell-flash),
+body[data-df-motion='0'] .df-fleet-pulse::after,
+body[data-df-motion='0'] .fi-icon-btn::after,
+body[data-df-motion='0'] #df-nebula {
     animation: none;
 }
