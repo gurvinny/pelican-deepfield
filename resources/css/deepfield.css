@@ -19,23 +19,16 @@
 
 /* ---- Fonts (self-hosted, OFL; see NOTICE) -------------------- */
 @font-face {
-    font-family: 'Space Grotesk';
-    src: url('../../fonts/SpaceGrotesk-Variable.woff2') format('woff2-variations');
+    font-family: 'Inter';
+    src: url('../../fonts/Inter-Variable.woff2') format('woff2-variations');
     font-weight: 300 700;
     font-style: normal;
     font-display: swap;
 }
 @font-face {
-    font-family: 'JetBrains Mono';
-    src: url('../../fonts/JetBrainsMono-Variable.woff2') format('woff2-variations');
-    font-weight: 100 800;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Orbitron';
-    src: url('../../fonts/Orbitron-Variable.woff2') format('woff2-variations');
-    font-weight: 400 900;
+    font-family: 'IBM Plex Mono';
+    src: url('../../fonts/IBMPlexMono-Medium.woff2') format('woff2');
+    font-weight: 500;
     font-style: normal;
     font-display: swap;
 }
@@ -65,7 +58,7 @@
        backdrop-filter on a pane would capture and clip the dropdowns inside
        it. Tints are opaque enough that text contrast holds over any part of
        the sky, aurora included. */
-    --df-glass:       rgb(255 255 255 / 0.5);
+    --df-glass:       rgb(255 255 255 / 0.62);
     --df-glass-2:     rgb(255 255 255 / 0.7);
     --df-glass-float: rgb(255 255 255 / 0.82);
     --df-glass-line:  rgb(255 255 255 / 0.85);
@@ -91,7 +84,7 @@
     --df-aurora-3:    236 72 190;   /* magenta */
     --df-aurora-4:    255 86 120;   /* rose */
     --df-aurora-5:    64 224 150;   /* green, one thin ribbon */
-    --df-aurora-alpha: 0.1;
+    --df-aurora-k:    0.45;
 
     /* The console stays an instrument screen in both modes unless the admin
        lets it follow light mode (data-df-console="auto"). */
@@ -104,8 +97,8 @@
     --df-radius:      10px;
     --df-radius-sm:   6px;
     --df-radius-lg:   14px;
-    --df-font-ui:     'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-    --df-font-mono:   'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --df-font-ui:     'Inter', ui-sans-serif, system-ui, sans-serif;
+    --df-font-mono:   'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --df-ease:        cubic-bezier(0.2, 0.7, 0.2, 1);
 
     /* Filament reads these for its own font stacks. */
@@ -124,7 +117,8 @@ html.dark {
     --df-line-strong: var(--gray-700);
     --df-ink:         var(--gray-50);
     --df-ink-2:       var(--gray-300);
-    --df-ink-3:       var(--gray-400);
+    /* Between gray-300 and gray-400 (#a0acc2): metadata stays readable on glass. */
+    --df-ink-3:       color-mix(in oklab, var(--gray-300) 72%, var(--gray-400));
     --df-accent:      var(--primary-400);
     --df-mark:        var(--gray-500);
     --df-ok:          var(--success-400);
@@ -132,7 +126,8 @@ html.dark {
     --df-bad:         var(--danger-400);
     --df-shadow:      0 20px 50px -30px rgb(0 0 0 / 0.7);
 
-    --df-glass:       rgb(22 31 52 / 0.28);
+    /* Darker than 1.x so text holds over the roaming aurora. */
+    --df-glass:       color-mix(in oklab, var(--gray-900) 56%, transparent);
     --df-glass-2:     rgb(34 46 74 / 0.5);
     --df-glass-float: rgb(16 23 40 / 0.8);
     --df-glass-line:  rgb(170 190 235 / 0.13);
@@ -143,7 +138,7 @@ html.dark {
     --df-sky-major:   rgb(135 160 215 / 0.14);
     --df-sky-star:    226 233 255;
     --df-sky-ring:    var(--primary-400);
-    --df-aurora-alpha: 0.2;
+    --df-aurora-k:    1;
 }
 
 /* ---- Page + sky ---------------------------------------------- */
@@ -156,9 +151,11 @@ body {
     color: var(--df-ink);
     font-family: var(--df-font-ui);
     -webkit-font-smoothing: antialiased;
-    font-feature-settings: 'ss01' 1;
+    font-feature-settings: 'cv11' 1, 'ss01' 1;
+    font-optical-sizing: auto;
 }
 
+#df-aurora,
 #df-nebula,
 #df-starfield {
     position: fixed;
@@ -167,17 +164,35 @@ body {
     height: 100vh;
     pointer-events: none;
 }
-#df-nebula    {
+/* Aurora: blurred fields of azure, violet, magenta, rose and a little green
+   that roam the whole sky on a 95s cycle, behind the glass. Strength from
+   --df-aurora-k (lower in light mode). The gradients fade to nothing on
+   their own; a blur filter here cost two thirds of the frame rate on
+   software rendering, so there is none. */
+#df-aurora {
     z-index: 0;
-    transform-origin: 70% 30%;
-    animation: df-aurora 60s ease-in-out infinite alternate;
+    inset: -25%;
+    width: auto;
+    height: auto;
+    background:
+        radial-gradient(ellipse 34% 42% at 83% 21%, rgb(var(--df-aurora-2) / calc(0.26 * var(--df-aurora-k))), transparent 72%),
+        radial-gradient(ellipse 35% 30% at 18% 63%, rgb(var(--df-aurora-1) / calc(0.23 * var(--df-aurora-k))), transparent 72%),
+        radial-gradient(ellipse 29% 40% at 80% 86%, rgb(var(--df-aurora-3) / calc(0.18 * var(--df-aurora-k))), transparent 75%),
+        radial-gradient(ellipse 35% 25% at 24% 95%, rgb(var(--df-aurora-4) / calc(0.11 * var(--df-aurora-k))), transparent 75%),
+        radial-gradient(ellipse 38% 15% at 55% 15%, rgb(var(--df-aurora-5) / calc(0.065 * var(--df-aurora-k))), transparent 75%);
+    will-change: transform;
+    animation: df-aurora 95s ease-in-out infinite alternate;
 }
 @keyframes df-aurora {
-    from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
-    to   { transform: translate3d(-1.5%, 1%, 0) scale(1.04); opacity: 1; }
+    0%   { transform: translate(-5%, -4%) rotate(-8deg) scale(1); }
+    45%  { transform: translate(4%, 6%) rotate(5deg) scale(1.06); }
+    100% { transform: translate(7%, -3%) rotate(15deg) scale(1.1); }
 }
-#df-starfield { z-index: 1; }
-html:not(.dark) #df-starfield { opacity: 0.85; }
+html[data-df-paused] #df-aurora { animation-play-state: paused; }
+body[data-df-motion='0'] #df-aurora { animation: none; will-change: auto; }
+#df-nebula    { z-index: 0; }
+#df-starfield { z-index: 1; opacity: 0.82; }
+html:not(.dark) #df-starfield { opacity: 0.7; }
 
 /* Everything the panel draws sits above the sky. Floating layers (modals,
    dropdowns, notifications) keep Filament's own stacking. */
@@ -348,6 +363,34 @@ code, kbd, pre, samp,
 }
 .fi-dropdown-list-item {
     padding-inline: 0.75rem;
+}
+
+/* ---- Page rhythm ------------------------------------------------
+ * Tighter than Filament's defaults (4rem top bar, 2rem around and inside
+ * every page header): the content starts closer to the top of the window.
+ * The top bar height is a variable, so the sidebar and sticky offsets that
+ * read it follow. */
+/* Filament declares it on .fi-body, so it is set there too. */
+:root,
+.fi-body {
+    --topbar-height: 3.5rem;
+}
+.fi-page-header-main-ctn {
+    padding-block: 1.75rem 2rem;
+    row-gap: 1.5rem;
+}
+/* The top bar's contents keep the same side inset as the page under it,
+   instead of running to the window edges. */
+.fi-topbar {
+    padding-inline: 1rem;
+}
+@media (min-width: 640px)  { .fi-topbar { padding-inline: 1.5rem; } }
+@media (min-width: 1024px) { .fi-topbar { padding-inline: 2rem; } }
+.fi-page-content {
+    row-gap: 1.5rem;
+}
+.fi-header {
+    gap: 0.75rem;
 }
 
 /* ---- Sidebar + topbar ----------------------------------------- */
@@ -591,31 +634,14 @@ html:not(.dark) .fi-modal-close-overlay {
 .fi-wi-chart-tooltip-border-color{ color: var(--df-line-strong); }
 .fi-wi-chart-tooltip-text-color  { color: var(--gray-50); }
 
-/* ---- Dashboard server cards (Pelican server-entry) -------------
- * The card is the .relative.cursor-pointer wrapper inside each record; its
- * first child is Pelican's status strip, carrying .fi-color-<state>. That
- * class drives the corner marks, so the card's state reads from the frame. */
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) {
-    position: relative;
-    border-radius: var(--df-radius-lg);
-}
-
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-success) { --df-mark-c: var(--df-ok); }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-warning) { --df-mark-c: var(--df-warn); }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-danger)  { --df-mark-c: var(--df-bad); }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-gray)    { --df-mark-c: var(--df-mark); }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-info),
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-primary) { --df-mark-c: var(--df-accent); }
-
-
-/* Resource gauges: square ends, a fine tick scale every tenth. */
+/* Resource gauges elsewhere (server list in table layout): slim, round. */
 [role='progressbar'] {
-    border-radius: 999px !important; /* Pelican sets the height inline */
-    height: 4px !important;
+    border-radius: 999px;
+    height: 4px !important; /* Pelican sets the height inline */
     background-color: var(--df-surface-2) !important;
 }
 [role='progressbar'] > div {
-    border-radius: inherit !important;
+    border-radius: inherit;
 }
 [role='progressbar'] + span {
     font-family: var(--df-font-mono);
@@ -624,192 +650,164 @@ html:not(.dark) .fi-modal-close-overlay {
     font-variant-numeric: tabular-nums;
 }
 
-/* The three gauges sat in a flex row that never wrapped and ran off the card
-   at phone width. A three-column grid that can shrink keeps them inside. */
-.fi-ta-record .flex.justify-between.text-center.items-center {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-}
-.fi-ta-record .flex.justify-between.text-center.items-center > .max-w-xs {
-    max-width: none;
-    min-width: 0;
-}
-.fi-ta-record .flex.justify-between.text-center.items-center .fi-ta-text {
-    padding-inline: 0;
-}
-
-/* ---- Server list: the hero -------------------------------------
- * The page that lists your servers is the one people open most, so it gets
- * room: a large heading, a live fleet strip under it (#df-fleet, filled by
- * deepfield.js), tabs as a segmented control with count pills, and the cards
- * floating on the sky instead of boxed inside a table pane. Scoped with
- * :has(#df-fleet), which only the server list renders. */
+/* ---- Server list ------------------------------------------------
+ * The page people open most. A compact heading and one-line description,
+ * the fleet strip (#df-fleet, counts for the whole ownership group), tabs as
+ * a segmented control, a pill search, and the cards floating on the sky.
+ * Scoped with :has(#df-fleet), which only the server list renders. Cards are
+ * Pelican's own; deepfield.js adds the df-* parts inside them. */
 .fi-page:has(#df-fleet) .fi-header {
-    padding-top: clamp(0.5rem, 2vw, 1.75rem);
+    padding-top: 0;
+}
+.fi-page:has(#df-fleet) .fi-page-header-main-ctn {
+    padding-top: 2rem;
+    row-gap: 1.5rem;
+}
+@media (max-width: 650px) {
+    .fi-page:has(#df-fleet) .fi-page-header-main-ctn { padding-top: 1.5rem; }
 }
 .fi-page:has(#df-fleet) .fi-header-heading {
-    font-size: clamp(2rem, 1.35rem + 2.2vw, 3rem);
-    line-height: 1.05;
+    font-size: 2.125rem;
+    line-height: 1.2;
     font-weight: 600;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.032em;
 }
 
-.df-fleet {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 2rem;
-    padding-bottom: 0.25rem;
-}
 .df-fleet[hidden] { display: none; }
-.df-fleet-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    color: var(--df-ink-2);
+.df-fleet-lede {
+    margin: -0.25rem 0 0;
     font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--df-ink-2);
 }
-.df-fleet-total { font-variant-numeric: tabular-nums; }
-.df-fleet-total [data-df-n] { color: var(--df-ink); font-weight: 600; }
-.df-fleet-pulse {
-    position: relative;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--df-mark);
-}
-.df-fleet[data-state='all']  .df-fleet-pulse { background: var(--df-ok); }
-.df-fleet[data-state='some'] .df-fleet-pulse { background: var(--df-warn); }
-.df-fleet[data-state='all'] .df-fleet-pulse::after,
-.df-fleet[data-state='some'] .df-fleet-pulse::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: inherit;
-    animation: df-ping 2.8s var(--df-ease) infinite;
-}
-@keyframes df-ping {
-    0%   { transform: scale(1); opacity: 0.55; }
-    70%, 100% { transform: scale(3.2); opacity: 0; }
-}
-.df-fleet-cells {
-    display: flex;
-    gap: 0;
+.df-fleet-strip[hidden] { display: none; }
+.df-fleet-strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin-top: 1rem;
+    padding: 18px 0;
+    border-block: 1px solid var(--df-glass-edge);
 }
 .df-fleet-cell {
-    display: grid;
-    gap: 0.1rem;
-    padding: 0 1.25rem;
-    border-inline-start: 1px solid var(--df-line);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+    padding-inline-start: 28px;
+    border-inline-start: 1px solid var(--df-glass-edge);
+    font-size: 0.8125rem;
+    color: var(--df-ink-3);
 }
 .df-fleet-cell:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.df-fleet-cell[hidden] { display: none; }
 .df-fleet-n {
-    font-family: var(--df-font-mono);
-    font-size: 1.5rem;
-    line-height: 1.1;
-    font-weight: 500;
+    margin-inline-end: 3px;
+    font: 500 23px/1.1 var(--df-font-mono);
     color: var(--df-ink);
     font-variant-numeric: tabular-nums;
 }
-.df-fleet-cell[data-df-cell='online']  .df-fleet-n { color: var(--df-ok); }
-.df-fleet-label {
-    font-size: 0.72rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+.df-fleet-dot {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--df-mark);
+}
+[data-df-cell='online'] .df-fleet-dot      { background: var(--df-ok); }
+[data-df-cell='busy'] .df-fleet-dot        { background: var(--df-warn); }
+[data-df-cell='offline'] .df-fleet-dot     { background: var(--df-bad); }
+@media (max-width: 900px) {
+    .df-fleet-cell { padding-inline-start: 18px; gap: 7px; font-size: 0.75rem; }
+    .df-fleet-n { font-size: 21px; }
+}
+@media (max-width: 650px) {
+    .fi-page:has(#df-fleet) .fi-header-heading { font-size: 1.875rem; }
+    .df-fleet-strip {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 18px;
+        padding: 18px 0;
+    }
+    .df-fleet-cell:nth-child(odd of :not([hidden])) { padding-inline-start: 0; border-inline-start: 0; }
+    .df-fleet-n { font-size: 22px; }
+}
+
+/* Tabs: a segmented control; counts are quiet numbers, lit when active. */
+.fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs {
+    align-self: flex-start;
+    display: inline-flex;
+    width: max-content;
+    max-width: 100%;
+    margin-inline: 0;
+    padding: 4px;
+    gap: 3px;
+    background: color-mix(in oklab, var(--df-void) 28%, transparent);
+    border: 1px solid var(--df-glass-edge);
+    border-radius: 11px;
+    box-shadow: none;
+}
+html:not(.dark) .fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs {
+    background: rgb(255 255 255 / 0.55);
+}
+.fi-page:has(#df-fleet) .fi-tabs-item {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 44px;
+    padding: 9px 14px;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--df-ink-2);
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.fi-page:has(#df-fleet) .fi-tabs-item:hover {
+    background: color-mix(in oklab, var(--df-ink) 5%, transparent);
+}
+.fi-page:has(#df-fleet) .fi-tabs-item.fi-active {
+    background: color-mix(in oklab, var(--df-ink) 7.5%, transparent);
+    border-color: color-mix(in oklab, var(--df-ink) 16%, transparent);
+    color: var(--df-ink);
+    box-shadow: var(--df-glass-hi), 0 2px 5px rgb(0 0 0 / 0.1);
+}
+.fi-page:has(#df-fleet) .fi-tabs-item .fi-tabs-item-label { color: inherit; }
+.fi-page:has(#df-fleet) .fi-tabs-item .fi-badge {
+    min-width: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    font: 500 0.6875rem/1 var(--df-font-mono);
     color: var(--df-ink-3);
 }
-@media (max-width: 639px) {
-    /* Three equal segments; label over count, so long labels never clip. */
-    .fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs {
-        width: 100%;
-        padding: 3px;
-        border-radius: var(--df-radius-lg);
-        overflow: visible;
-    }
+.fi-page:has(#df-fleet) .fi-tabs-item.fi-active .fi-badge { color: var(--df-accent); }
+@media (max-width: 760px) {
+    .fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs { width: 100%; }
     .fi-page:has(#df-fleet) .fi-tabs .fi-sc-tabs-tablist {
         display: grid;
         grid-auto-flow: column;
         grid-auto-columns: minmax(0, 1fr);
         width: 100%;
-        gap: 0;
+        gap: 2px;
     }
-    .fi-page:has(#df-fleet) .fi-tabs-item {
-        flex-direction: column;
-        justify-content: center;
-        padding: 0.45rem 0.35rem;
-        gap: 0.25rem;
-        border-radius: var(--df-radius);
-        text-align: center;
-        white-space: normal;
-        line-height: 1.15;
-    }
-    .fi-page:has(#df-fleet) .fi-tabs-item-label {
-        font-size: 0.8rem;
-    }
-    .fi-page:has(#df-fleet) .fi-tabs-item .fi-badge {
-        min-width: 1.15rem;
-        padding: 0 0.3rem;
-    }
-    .df-fleet { gap: 0.75rem; }
-    .df-fleet-cells { width: 100%; }
-    .df-fleet-cell { flex: 1; padding: 0 0.75rem; }
-    .df-fleet-n { font-size: 1.25rem; }
-    .df-fleet-label { font-size: 0.65rem; letter-spacing: 0.02em; }
+    .fi-page:has(#df-fleet) .fi-tabs-item { justify-content: center; padding: 8px 9px; font-size: 0.8125rem; white-space: nowrap; }
 }
-
-/* Tabs: a segmented control. Counts sit in quiet pills; the active one is lit. */
-.fi-page:has(#df-fleet) .fi-tabs {
-    display: inline-flex;
-    width: auto;
-    max-width: 100%;
-    margin-inline: 0;
-    padding: 4px;
-    gap: 2px;
-    background: var(--df-glass);
-    border: 1px solid var(--df-glass-edge);
-    border-radius: 999px;
-    box-shadow: var(--df-glass-hi);
+@media (max-width: 760px) {
+    .fi-page:has(#df-fleet) .fi-tabs-item { min-width: 0; }
+    .fi-page:has(#df-fleet) .fi-tabs-item .fi-tabs-item-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .fi-page:has(#df-fleet) .fi-tabs-item .fi-badge { flex-shrink: 0; }
 }
-.fi-page:has(#df-fleet) .fi-tabs-item {
-    border-radius: 999px;
-    padding: 0.45rem 0.9rem;
-    gap: 0.5rem;
-}
-.fi-page:has(#df-fleet) .fi-tabs-item.fi-active {
-    background: var(--df-glass-2);
-    box-shadow: var(--df-glass-hi), inset 0 0 0 1px var(--df-glass-edge);
-}
-.fi-page:has(#df-fleet) .fi-tabs-item .fi-badge {
-    min-width: 1.5rem;
-    justify-content: center;
-    border-radius: 999px;
-    padding: 0.05rem 0.45rem;
-    background: var(--df-inset);
-    color: var(--df-ink-2);
-    box-shadow: inset 0 0 0 1px var(--df-line);
-}
-.fi-page:has(#df-fleet) .fi-tabs-item.fi-active .fi-badge {
-    background: color-mix(in oklab, var(--df-accent) 16%, transparent);
-    color: var(--df-ink);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--df-accent) 45%, transparent);
-}
-
-/* Filament stretches the tab bar across the page (its parent is a flex
-   column), which left a long empty pill above the cards. It hugs its tabs. */
-.fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs {
-    align-self: flex-start;
-    width: max-content;
-    max-width: 100%;
-}
-.fi-page:has(#df-fleet) .fi-tabs-item {
-    padding-block: 0.4rem;
+@media (max-width: 440px) {
+    .fi-page:has(#df-fleet) .fi-tabs-item { padding: 8px 7px; font-size: 0.75rem; gap: 5px; }
 }
 /* Wide screens: the tabs move into the toolbar row, left of the search,
    whose left half is otherwise empty. Their schema cell collapses to no
    height and the tabs drop by the schema gap plus the toolbar's padding,
-   centred on the 40px search field. Grid layout only: in list layout the
+   centred on the 46px search field. Grid layout only: in list layout the
    toolbar is inside the table's pane. */
 @media (min-width: 1024px) {
     .fi-page:has(#df-fleet):has(.fi-ta-content-grid) .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
@@ -818,14 +816,62 @@ html:not(.dark) .fi-modal-close-overlay {
         height: 0;
     }
     .fi-page:has(#df-fleet):has(.fi-ta-content-grid) .fi-sc-tabs > .fi-tabs {
-        transform: translateY(calc(1.5rem + 0.875rem + 20px)) translateY(-50%);
+        transform: translateY(calc(1.5rem + 0.875rem + 23px)) translateY(-50%);
     }
     .fi-page:has(#df-fleet):has(.fi-ta-content-grid) .fi-ta-header-toolbar {
-        min-height: calc(40px + 1.75rem);
+        min-height: calc(46px + 1.75rem);
     }
 }
 
-/* The grid of cards floats on the sky: no table pane around it. */
+/* Pointer light on tabs and card buttons: a soft light inside and a narrow
+   reflection on the edge, at --df-gx/--df-gy (set by deepfield.js). */
+.fi-page:has(#df-fleet) .fi-tabs-item::before,
+.df-act::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(120px circle at var(--df-gx, 50%) var(--df-gy, 50%), rgb(220 239 255 / 0.16), rgb(220 239 255 / 0.035) 45%, transparent 75%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+}
+.fi-page:has(#df-fleet) .fi-tabs-item::after,
+.df-act::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid transparent;
+    background: radial-gradient(90px circle at var(--df-gx, 50%) var(--df-gy, 50%), rgb(224 245 255 / 0.5), transparent 85%) border-box;
+    -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+}
+html:not(.dark) .fi-page:has(#df-fleet) .fi-tabs-item::before,
+html:not(.dark) .df-act::before {
+    background: radial-gradient(120px circle at var(--df-gx, 50%) var(--df-gy, 50%), rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.2) 45%, transparent 75%);
+}
+html:not(.dark) .fi-page:has(#df-fleet) .fi-tabs-item::after,
+html:not(.dark) .df-act::after {
+    background: radial-gradient(90px circle at var(--df-gx, 50%) var(--df-gy, 50%), color-mix(in oklab, var(--df-accent) 45%, transparent), transparent 85%) border-box;
+}
+@media (hover: hover) and (pointer: fine) {
+    .fi-page:has(#df-fleet) .fi-tabs-item:hover::before,
+    .fi-page:has(#df-fleet) .fi-tabs-item:hover::after,
+    .df-act:not(:disabled):hover::before,
+    .df-act:not(:disabled):hover::after { opacity: 1; }
+}
+body[data-df-motion='0'] :is(.fi-tabs-item, .df-act)::before,
+body[data-df-motion='0'] :is(.fi-tabs-item, .df-act)::after { display: none; }
+
+/* The grid of cards floats on the sky: no table pane around it. Two
+   columns above 900px, one below. */
 .fi-ta-ctn:has(.fi-ta-content-grid) {
     background: transparent;
     border: 0;
@@ -845,8 +891,13 @@ html:not(.dark) .fi-modal-close-overlay {
     border: 0;
 }
 .fi-ta-content-grid {
-    gap: 1rem;
+    gap: 24px;
     padding: 0;
+    margin-top: 0.5rem;
+    align-items: stretch;
+}
+@media (max-width: 900px) {
+    .fi-ta-content-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .fi-ta-ctn:has(.fi-ta-content-grid) .fi-ta-record {
     background: transparent;
@@ -857,93 +908,127 @@ html:not(.dark) .fi-modal-close-overlay {
     border: 0;
 }
 
-/* Server cards. Pelican's left status strip becomes a lit hairline along the
-   top edge, the state also tints the corner marks and a faint glow in the
-   corner, and a running server's status light breathes. */
+/* Cards in one row share a height, so their action rows line up: every
+   wrapper between the grid cell and the card stretches. */
+.fi-ta-content-grid .fi-ta-record-content-ctn div:has(.relative.cursor-pointer > .fi-color) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+}
+.fi-ta-content-grid .fi-ta-record-content-ctn {
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---- Server cards ------------------------------------------------
+ * The card is the .relative.cursor-pointer wrapper (Pelican's server-entry);
+ * its first child is Pelican's status strip, carrying .fi-color-<state>, and
+ * its second the pane (.flex-1). --df-state is the state colour: from the
+ * strip's class until deepfield.js sets data-df-bucket, then from that. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) {
+    --df-state: var(--df-bad);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    border-radius: var(--df-radius-lg);
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-success) { --df-state: var(--df-ok); }
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-warning) { --df-state: var(--df-warn); }
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-gray)    { --df-state: var(--df-mark); }
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-info),
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-primary) { --df-state: var(--df-accent); }
+.fi-ta-record .relative.cursor-pointer[data-df-bucket='online']      { --df-state: var(--df-ok); }
+.fi-ta-record .relative.cursor-pointer[data-df-bucket='busy']        { --df-state: var(--df-warn); }
+.fi-ta-record .relative.cursor-pointer[data-df-bucket='offline']     { --df-state: var(--df-bad); }
+.fi-ta-record .relative.cursor-pointer[data-df-bucket='unavailable'],
+.fi-ta-record .relative.cursor-pointer[data-df-bucket='unknown']     { --df-state: var(--df-mark); }
+
+/* Pelican's left strip becomes a hairline along the top edge. Offline is
+   the common resting state, so its line stays faint. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .fi-color {
-    inset: 0 18px auto 18px;
+    inset: -1px 20px auto 20px;
     width: auto;
     height: 1px;
     border-radius: 0;
     z-index: 1;
     background-color: transparent !important; /* Pelican paints it inline */
-    background-image: linear-gradient(90deg, transparent, var(--df-mark-c, var(--df-mark)) 30%, var(--df-mark-c, var(--df-mark)) 70%, transparent);
+    background-image: linear-gradient(90deg, transparent, var(--df-state), transparent);
     opacity: 0.9;
 }
-/* Offline is the common resting state, so its red line stays quiet. */
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-danger) > .fi-color {
+.fi-ta-record .relative.cursor-pointer:is([data-df-bucket='offline'], [data-df-bucket='unavailable'], [data-df-bucket='unknown']) > .fi-color,
+.fi-ta-record .relative.cursor-pointer:not([data-df-bucket]):has(> .fi-color-danger) > .fi-color {
     opacity: 0.45;
 }
+
+/* The pane: dark glass, a faint state tint in the top-left corner, content
+   in a column so the action row sits on the bottom edge. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 {
     position: relative;
-    min-height: 100%;
-    padding: calc(var(--df-pad-y) * 1.05) var(--df-pad-x) var(--df-pad-y);
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    padding: 25px;
     background:
-        radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--df-mark-c, var(--df-mark)) 10%, transparent), transparent 55%),
+        radial-gradient(circle at 0 0, color-mix(in oklab, var(--df-state) 5%, transparent), transparent 55%),
         var(--df-glass);
     color: var(--df-ink);
     border: 1px solid var(--df-glass-edge);
     border-radius: var(--df-radius-lg);
+    box-shadow: var(--df-glass-hi), var(--df-shadow);
+    overflow: visible;
 }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-danger) > .flex-1,
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-gray) > .flex-1 {
-    background:
-        radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--df-mark-c, var(--df-mark)) 5%, transparent), transparent 55%),
-        var(--df-glass);
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .flex-1 .flex-1 {
+    background: transparent;
 }
-/* Hover: no border highlight. The pane lifts on a soft spring, settles into
-   a deeper shadow, and the glass reflects a light under the pointer. */
-/* The whole card lifts, so the state line and corner marks ride with the pane. */
+
+/* Hover: the pane lifts on a soft spring and the glass catches a light
+   under the pointer (--df-mx / --df-my from deepfield.js). */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) {
     transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 {
     transition: box-shadow 380ms var(--df-ease);
 }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover {
-    transform: translateY(-4px) scale(1.008);
+@media (hover: hover) and (pointer: fine) {
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover {
+        transform: translateY(-4px) scale(1.008);
+    }
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 {
+        box-shadow: var(--df-glass-hi), 0 25px 55px -25px rgb(0 0 0 / 0.8);
+    }
+    html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 {
+        box-shadow: var(--df-glass-hi), 0 22px 40px -24px rgb(13 19 34 / 0.38);
+    }
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color):active {
+        transform: translateY(-1px) scale(0.996);
+        transition-duration: 120ms;
+    }
 }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 {
-    box-shadow: 0 26px 48px -26px rgb(0 0 0 / 0.7), 0 6px 14px -8px rgb(0 0 0 / 0.35);
-}
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color):active {
-    transform: translateY(-1px) scale(0.996);
-    transition-duration: 120ms;
-}
-html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 {
-    box-shadow: 0 22px 40px -24px rgb(13 19 34 / 0.38), 0 6px 12px -8px rgb(13 19 34 / 0.18);
-}
-/* Reflection: a soft light on the glass that follows the pointer.
-   deepfield.js writes the pointer's position into --df-mx / --df-my. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background:
-        radial-gradient(220px circle at var(--df-mx, 50%) var(--df-my, 0%), rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.04) 45%, transparent 70%),
-        radial-gradient(520px circle at var(--df-mx, 50%) var(--df-my, 0%), rgb(160 190 255 / 0.05), transparent 70%);
+    background: radial-gradient(260px circle at var(--df-mx, 50%) var(--df-my, 50%), rgb(220 239 255 / 0.055), rgb(220 239 255 / 0.012) 48%, transparent 78%);
     opacity: 0;
-    transition: opacity 300ms var(--df-ease);
+    transition: opacity 350ms var(--df-ease);
 }
 html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1::after {
-    background:
-        radial-gradient(220px circle at var(--df-mx, 50%) var(--df-my, 0%), rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.2) 45%, transparent 70%);
+    background: radial-gradient(260px circle at var(--df-mx, 50%) var(--df-my, 50%), rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12) 48%, transparent 78%);
 }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1::after {
-    opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1::after { opacity: 1; }
 }
-@media (prefers-reduced-motion: reduce) {
-    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1::after { transition: none; }
-    .fi-ta-record .relative.cursor-pointer:has(> .fi-color):is(:hover, :active) { transform: none; }
-}
+body[data-df-motion='0'] .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1::after { display: none; }
+body[data-df-motion='0'] .fi-ta-record .relative.cursor-pointer:has(> .fi-color):is(:hover, :active) { transform: none; }
+
 /* The server's picture (its own icon, else its egg's), imprinted in the
-   glass on the right, behind the gauges: greyed, etched with a one-pixel
-   light and dark edge, blended into the pane and fading out towards the
-   name. It sits below the content in the card's own stacking context, so it
-   never covers text. Pelican's inline style sizes and places it; these
-   override that. */
+   glass on the right: greyed, etched with a one-pixel light and dark edge,
+   faded on all four sides. Below the content in the card's own stacking
+   context, so it never covers text. Pelican's inline style sizes and
+   places it; these override that. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
     inset: 0 0 0 auto !important;
     z-index: -1;
@@ -952,10 +1037,9 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-
     max-height: none !important;
     background-position: right 1.25rem top 1rem !important;
     background-size: auto 62% !important;
-    opacity: 0.32 !important;
+    opacity: 0.24 !important;
     mix-blend-mode: overlay;
     filter: grayscale(1) blur(1.2px) drop-shadow(0 1px 0 rgb(255 255 255 / 0.22)) drop-shadow(0 -1px 0 rgb(0 0 0 / 0.4));
-    /* Faded on all four sides so no edge of the picture shows. */
     -webkit-mask-image:
         linear-gradient(to left, transparent 0, #000 14%, #000 34%, transparent 82%),
         linear-gradient(to bottom, transparent 0, #000 14%, #000 48%, transparent 80%);
@@ -966,79 +1050,360 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-
             mask-composite: intersect;
     transition: opacity 250ms var(--df-ease);
 }
+html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
+    opacity: 0.12 !important;
+    mix-blend-mode: multiply;
+    filter: grayscale(1) contrast(1.1) drop-shadow(0 1px 0 rgb(255 255 255 / 0.9));
+}
 @media (max-width: 639px) {
     .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
         width: 38%;
         background-size: auto 46% !important;
     }
 }
-html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
-    opacity: 0.14 !important;
-    mix-blend-mode: multiply;
-    filter: grayscale(1) contrast(1.1) drop-shadow(0 1px 0 rgb(255 255 255 / 0.9));
+
+/* Head: status icon, name with egg and address under it, state on the
+   right. Pelican's power menu (restart, kill) moves to the action row. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-areas: 'icon name status' 'icon kind status';
+    grid-template-rows: auto 1fr;
+    column-gap: 13px;
+    align-items: start;
+    min-height: 58px;
+    margin-bottom: 0;
 }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 > div[style*='background'] {
-    opacity: 0.45 !important;
-}
-html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 > div[style*='background'] {
-    opacity: 0.2 !important;
-}
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .flex-1 .flex-1 {
-    background: transparent;
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .fi-icon-btn {
+    grid-area: icon;
+    position: relative;
+    margin: 2px 0 0 -6px;
 }
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) h2 {
-    font-size: clamp(1.25rem, 1.1rem + 0.4vw, 1.45rem);
+    grid-area: name;
+    min-width: 0;
+    font-size: 1.25rem;
+    line-height: 1.35;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.03em;
     color: var(--df-ink);
-    line-height: 1.2;
+    overflow-wrap: anywhere;
 }
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) h2 > span {
-    display: inline-block;
-    margin-inline-start: 0.35rem;
-    font-family: var(--df-font-mono);
-    font-size: 0.8rem;
-    font-weight: 400;
-    color: var(--df-ink-3);
-    letter-spacing: 0;
+    display: none; /* uptime: on the state label's tooltip instead */
 }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .flex-1 > div > p,
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .text-left p {
-    color: var(--df-ink-2);
-    font-size: 0.95rem;
-}
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) [role='progressbar'] + span {
-    font-size: 0.8rem;
-}
-/* Network column: label quiet, address in mono. */
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .sm\:block p:first-child {
+.df-kind {
+    grid-area: kind;
+    margin-top: 4px;
+    min-width: 0;
     font-size: 0.75rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    line-height: 1.5;
+    color: var(--df-ink-3);
+    overflow-wrap: anywhere;
+}
+.df-status {
+    grid-area: status;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding-top: 8px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--df-state);
+    white-space: nowrap;
+}
+.df-status-dot {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--df-state);
+}
+[data-df-bucket='online'] .df-status-dot { animation: df-breathe 3.2s ease-out infinite; }
+@keyframes df-breathe {
+    0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--df-ok) 30%, transparent); }
+    50%, 100% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--df-ok) 0%, transparent); }
+}
+html[data-df-paused] .df-status-dot { animation-play-state: paused; }
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .end-0 {
+    position: absolute;
+    right: 25px;
+    bottom: 25px;
+    z-index: 2;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .end-0 > div {
+    padding: 0;
+    background: transparent;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1:has(> .flex.items-center:not(.justify-between) > .end-0) > .df-actions {
+    padding-inline-end: 52px;
+}
+/* The description, when the server has one. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .text-left {
+    margin: 10px 0 0;
+    padding: 0;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .text-left p {
+    font-size: 0.8125rem;
+    color: var(--df-ink-2);
+}
+
+/* Instruments: label and share of allocation, the reading large in mono,
+   a segmented meter, the allocation under it. */
+.fi-ta-record .flex.justify-between.text-center.items-center {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    align-items: start;
+    margin: 27px 0 25px;
+    text-align: start;
+}
+.fi-ta-record .flex.justify-between.text-center.items-center > .max-w-xs {
+    max-width: none;
+    min-width: 0;
+}
+.fi-ta-record .flex.justify-between.text-center.items-center > .sm\:block {
+    display: none; /* the address is shown under the name */
+}
+.fi-ta-record .flex.justify-between.text-center.items-center .fi-ta-text {
+    padding-inline: 0;
+}
+.fi-ta-record .flex.justify-between.text-center.items-center .fi-ta-text > .flex {
+    gap: 0;
+}
+.df-meter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 13px;
+}
+.df-meter-name {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--df-ink-2);
+}
+.df-meter-icon {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
     color: var(--df-ink-3);
 }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .sm\:block p:last-child {
-    font-family: var(--df-font-mono);
-    font-size: 0.9rem;
-    font-weight: 500;
+.df-meter-pct {
+    font: 500 0.6875rem/1 var(--df-font-mono);
+    color: var(--df-ink-3);
+    white-space: nowrap;
+}
+.df-value {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin-bottom: 17px;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+.df-reading {
+    font: 500 28px/1.15 var(--df-font-mono);
+    letter-spacing: -0.03em;
     color: var(--df-ink);
+    font-variant-numeric: tabular-nums;
 }
-/* Status light: a running server breathes. */
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) .fi-icon-btn {
+.df-reading-unit {
+    font-size: 0.8125rem;
+    font-weight: 450;
+    color: var(--df-ink-3);
+}
+.fi-ta-record [role='progressbar'] {
     position: relative;
+    height: 8px !important;              /* Pelican sets the height inline */
+    border-radius: 3px;
+    background-color: color-mix(in oklab, var(--df-sky-major) 65%, transparent) !important; /* and the track colour */
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.035);
+    overflow: hidden;
 }
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color-success) .flex.items-center > .fi-icon-btn:first-child::after {
+html:not(.dark) .fi-ta-record [role='progressbar'] {
+    background-color: var(--gray-200) !important;
+    box-shadow: inset 0 1px 2px rgb(13 19 34 / 0.12);
+}
+/* Ten divisions, cut into the fill as well as the track. */
+.fi-ta-record [role='progressbar']::after {
     content: '';
     position: absolute;
-    inset: 4px;
-    border-radius: 50%;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 1px), var(--df-void) calc(10% - 1px), var(--df-void) 10%);
+    opacity: 0.8;
     pointer-events: none;
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--df-ok) 50%, transparent);
-    animation: df-breathe 3.2s ease-in-out infinite;
 }
-@keyframes df-breathe {
-    0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--df-ok) 45%, transparent); }
-    70%, 100% { box-shadow: 0 0 0 10px color-mix(in oklab, var(--df-ok) 0%, transparent); }
+.fi-ta-record [role='progressbar'] > div {
+    position: relative;
+    border-radius: 2px;
+    background-image: linear-gradient(0deg, var(--primary-600), var(--df-accent));
+    box-shadow: 0 0 10px color-mix(in oklab, var(--df-accent) 30%, transparent);
+    transition: width 0.8s var(--df-ease);
+}
+.fi-ta-record [role='progressbar'][data-df-tone='warning'] > div {
+    background-image: linear-gradient(0deg, color-mix(in oklab, var(--df-warn) 60%, black), var(--df-warn));
+    box-shadow: 0 0 8px color-mix(in oklab, var(--df-warn) 15%, transparent);
+}
+.fi-ta-record [role='progressbar'][data-df-tone='critical'] > div {
+    background-image: linear-gradient(0deg, color-mix(in oklab, var(--df-bad) 62%, black), var(--df-bad));
+    box-shadow: 0 0 8px color-mix(in oklab, var(--df-bad) 15%, transparent);
+}
+/* A bright leading edge on a fill that has any width. */
+.fi-ta-record [role='progressbar'] > div:not([style*='width: 0%'])::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 1px;
+    bottom: 1px;
+    width: 2px;
+    background: var(--df-ink);
+    opacity: 0.7;
+}
+/* No allocation: no share to draw (Pelican measures against the node). */
+.fi-ta-record [role='progressbar'][data-df-unlimited] > div { visibility: hidden; }
+/* Pelican's "used / limit" line: replaced by the reading and the caption. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) [role='progressbar'] ~ span { display: none; }
+.df-meter-cap {
+    margin-top: 10px;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--df-ink-3);
+}
+.df-meter-cap strong {
+    font: 500 0.6875rem/1.5 var(--df-font-mono);
+    color: var(--df-ink-2);
+}
+
+/* Actions: Console (lightly lit glass) and Start or Stop (neutral glass). */
+.df-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 17px;
+    border-top: 1px solid var(--df-glass-edge);
+}
+.df-act {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 11px 16px;
+    border: 1px solid var(--df-glass-edge);
+    border-radius: 8px;
+    font: 500 0.8125rem/20px var(--df-font-ui);
+    color: var(--df-ink-2);
+    background: color-mix(in oklab, var(--df-ink) 2.5%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.025);
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.df-act:hover {
+    background: color-mix(in oklab, var(--df-ink) 5.5%, transparent);
+    border-color: color-mix(in oklab, var(--df-ink) 23%, transparent);
+    color: var(--df-ink);
+}
+.df-act-console {
+    color: var(--df-accent);
+    background: color-mix(in oklab, var(--df-accent) 7.5%, transparent);
+    border-color: color-mix(in oklab, var(--df-accent) 22%, transparent);
+}
+.df-act-console:hover {
+    color: var(--df-accent);
+    background: color-mix(in oklab, var(--df-accent) 10%, transparent);
+    border-color: color-mix(in oklab, var(--df-accent) 32%, transparent);
+}
+.df-act-icon {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    opacity: 0.8;
+}
+.df-act:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+.df-act[aria-busy='true'] { cursor: progress; }
+.df-act:focus-visible {
+    outline: none;
+    box-shadow: var(--df-focus);
+}
+
+/* Stop asks first: a small glass dialog. */
+.df-confirm {
+    margin: auto;
+    width: min(26rem, calc(100vw - 2rem));
+    padding: 24px;
+    color: var(--df-ink);
+    background: var(--df-glass-float);
+    border: 1px solid var(--df-glass-edge);
+    border-radius: var(--df-radius-lg);
+    box-shadow: var(--df-glass-hi), 0 30px 60px -20px rgb(0 0 0 / 0.6);
+    -webkit-backdrop-filter: var(--df-blur-float);
+            backdrop-filter: var(--df-blur-float);
+}
+html.dark .df-confirm { background: color-mix(in oklab, var(--gray-900) 94%, transparent); }
+.df-confirm::backdrop { background: rgb(6 9 19 / 0.55); }
+.df-confirm-title { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.df-confirm-body { margin-top: 6px; font-size: 0.875rem; color: var(--df-ink-2); }
+.df-confirm-actions { display: flex; gap: 10px; margin-top: 20px; }
+.df-confirm-stop {
+    color: var(--danger-700);
+    background: color-mix(in oklab, var(--df-bad) 10%, transparent);
+    border-color: color-mix(in oklab, var(--df-bad) 35%, transparent);
+}
+html.dark .df-confirm-stop { color: var(--df-bad); }
+
+/* Breakpoints, as designed: the leading icon and meter icons go at 1050px,
+   come back on one column (900px down), and go again on phones. */
+@media (max-width: 1050px) and (min-width: 901px), (max-width: 440px) {
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'name status' 'kind status';
+        column-gap: 10px;
+    }
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .fi-icon-btn { display: none; }
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) h2 { font-size: 1.125rem; }
+    .fi-ta-record .flex.justify-between.text-center.items-center { gap: 13px; }
+    .df-meter-icon { display: none; }
+    .df-meter-name { font-size: 0.75rem; }
+    .df-reading { font-size: 25px; }
+    .df-meter-pct { font-size: 0.625rem; }
+    .df-reading-unit { font-size: 0.75rem; }
+}
+@media (max-width: 760px) {
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 { padding: 24px; }
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .end-0 { right: 24px; bottom: 24px; }
+}
+@media (max-width: 440px) {
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 { padding: 19px; }
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) { min-height: 62px; gap: 8px; }
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .end-0 { right: 19px; bottom: 19px; }
+    .df-status { font-size: 0.6875rem; padding-top: 6px; }
+    .fi-ta-record .flex.justify-between.text-center.items-center { gap: 14px; }
+    .df-reading { font-size: 24px; }
+    .df-reading-unit { font-size: 0.6875rem; }
+    .df-value { gap: 4px; }
+    .df-meter-cap, .df-meter-cap strong { font-size: 0.6875rem; }
+    .df-act { font-size: 0.75rem; padding: 10px 7px; gap: 6px; }
+    .df-act-icon { width: 14px; }
+}
+@media (max-width: 350px) {
+    .df-reading { font-size: 21px; }
+    .df-meter-pct { display: none; }
+    .fi-ta-record .flex.justify-between.text-center.items-center { gap: 10px; }
 }
 
 /* ---- Search ----------------------------------------------------
@@ -1046,14 +1411,18 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > 
  * wide screens (deepfield.js focuses the field on that key). */
 .fi-ta-search-field .fi-input-wrp {
     border-radius: 999px;
-    min-height: 2.5rem;
-    min-width: min(100%, 20rem);
+    min-height: 46px;
+    min-width: min(100%, 17.5rem);
     padding-inline: 0.35rem 0.6rem;
     background: var(--df-glass);
     box-shadow: var(--df-glass-hi), inset 0 0 0 1px var(--df-glass-edge);
     -webkit-backdrop-filter: var(--df-blur);
             backdrop-filter: var(--df-blur);
     transition: box-shadow 150ms var(--df-ease), min-width 250ms var(--df-ease);
+}
+.fi-ta-search-field .fi-input-wrp-content-ctn {
+    display: flex;
+    align-items: center; /* the 46px pill keeps a 36px input on its centre line */
 }
 .fi-ta-search-field .fi-input-wrp:focus-within {
     min-width: min(100%, 26rem);

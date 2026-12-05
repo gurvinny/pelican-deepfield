@@ -14,6 +14,7 @@ use Filament\Panel;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\View\PanelsRenderHook;
+use Throwable;
 
 class DeepfieldPlugin implements HasPluginSettings, HasTheme
 {
@@ -225,10 +226,35 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             .'</section>';
     }
 
+    /** Above this many servers, statuses come from the cache only (no daemon calls). */
+    public const LIVE_STATUS_LIMIT = 100;
+
     /**
-     * Fleet summary on the server list: an empty frame that deepfield.js fills
-     * by counting the cards. wire:ignore keeps Livewire's morph from clearing
-     * the numbers when the page re-renders.
+     * Pelican's server and container states, grouped the way the fleet strip
+     * counts them. A state not listed here (a future one) counts as busy.
+     */
+    public const STATE_BUCKETS = [
+        'running' => 'online',
+        'starting' => 'busy', 'stopping' => 'busy', 'restarting' => 'busy', 'removing' => 'busy',
+        'paused' => 'busy', 'installing' => 'busy', 'restoring_backup' => 'busy',
+        'offline' => 'offline', 'exited' => 'offline', 'dead' => 'offline', 'created' => 'offline',
+        'suspended' => 'unavailable', 'install_failed' => 'unavailable', 'reinstall_failed' => 'unavailable',
+        'missing' => 'unavailable', 'unknown' => 'unknown',
+    ];
+
+    public static function bucket(string $state): string
+    {
+        return self::STATE_BUCKETS[$state] ?? 'busy';
+    }
+
+    /**
+     * The server list's header: a one-line description, the fleet strip, and
+     * the data deepfield.js needs to dress the cards. wire:ignore keeps
+     * Livewire's morph from clearing what the script fills in.
+     *
+     * The strip counts the whole ownership group (My / Others / All), not the
+     * page in view, so it holds still while you page or search. Cards on the
+     * page then override their own entry with the state they poll live.
      *
      * @param  array<int, string>  $scopes
      */
@@ -238,16 +264,125 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             return '';
         }
 
-        $cell = fn (string $key, string $label): string => '<div class="df-fleet-cell" data-df-cell="'.$key.'">'
-            .'<span class="df-fleet-n" data-df-n="'.$key.'">0</span>'
-            .'<span class="df-fleet-label">'.e($label).'</span></div>';
+        $t = fn (string $key): string => e(trans('deepfield::strings.'.$key));
+
+        $cell = fn (string $key, string $label, bool $dot = true): string => '<div class="df-fleet-cell" data-df-cell="'.$key.'"'.($key === 'unavailable' ? ' hidden' : '').'>'
+            .($dot ? '<i class="df-fleet-dot" aria-hidden="true"></i>' : '')
+            .'<b class="df-fleet-n" data-df-n="'.$key.'">0</b>'
+            .'<span class="df-fleet-label">'.$label.'</span></div>';
 
         return '<div id="df-fleet" class="df-fleet" wire:ignore hidden>'
-            .'<div class="df-fleet-status"><span class="df-fleet-pulse" aria-hidden="true"></span>'
-            .'<span class="df-fleet-total"><span data-df-n="total">0</span> <span data-df-word="one" hidden>server</span><span data-df-word="many">servers</span> in view</span></div>'
-            .'<div class="df-fleet-cells">'
-            .$cell('online', 'Online').$cell('busy', 'Starting / stopping').$cell('offline', 'Offline')
-            .'</div></div>';
+            .'<p class="df-fleet-lede">'.$t('fleet_lede').'</p>'
+            .'<div class="df-fleet-strip" role="group" aria-label="'.$t('fleet_label').'">'
+            .$cell('total', $t('fleet_total'), false)
+            .$cell('online', $t('fleet_online'))
+            .$cell('busy', $t('fleet_busy'))
+            .$cell('offline', $t('fleet_offline'))
+            .$cell('unavailable', $t('fleet_unavailable'))
+            .'</div>'
+            .'<script type="application/json" id="df-fleet-data">'.self::json($this->fleetData()).'</script>'
+            .'</div>';
+    }
+
+    /**
+     * JSON that is safe inside a <script> element: no raw <, >, &, or quotes,
+     * so a value can never close the element or open another.
+     */
+    public static function json(mixed $value): string
+    {
+        return (string) json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+    }
+
+    /**
+     * Every server the viewer can open, keyed by the short id in its console
+     * URL: database id (what Pelican's powerAction listener binds), egg name,
+     * whether the viewer owns it, its state, and the power signals the viewer
+     * may send. Permission and state are checked again by Pelican when the
+     * signal is sent; these only decide which buttons to show.
+     *
+     * @return array{servers: array<string, array<string, mixed>>, labels: array<string, mixed>}
+     */
+    public function fleetData(): array
+    {
+        $servers = [];
+
+        try {
+            $user = user();
+            $query = $user?->accessibleServers();
+
+            if ($user !== null && $query !== null) {
+                $all = $query->with(['egg', 'node', 'transfer'])->get();
+                $live = $all->count() <= self::LIVE_STATUS_LIMIT;
+                $start = \App\Enums\SubuserPermission::ControlStart;
+                $stop = \App\Enums\SubuserPermission::ControlStop;
+
+                foreach ($all as $server) {
+                    $state = self::stateOf($server, $live);
+                    $servers[(string) $server->uuid_short] = [
+                        'id' => $server->id,
+                        'egg' => (string) ($server->egg->name ?? ''),
+                        'mine' => $server->owner_id === $user->id,
+                        'state' => $state,
+                        'bucket' => self::bucket($state),
+                        'conflict' => $server->isInConflictState(),
+                        'start' => $user->can($start, $server),
+                        'stop' => $user->can($stop, $server),
+                    ];
+                }
+            }
+        } catch (Throwable) {
+            // No user, no database, or a newer Pelican with a different shape:
+            // the cards still render, just without Deepfield's power buttons.
+            $servers = [];
+        }
+
+        return ['servers' => $servers, 'labels' => $this->cardLabels()];
+    }
+
+    /** The state string for a server: its own state first, then the daemon's (cached only past the limit). */
+    protected static function stateOf(object $server, bool $live): string
+    {
+        if ($server->status !== null) {
+            return (string) $server->status->value;
+        }
+
+        if ($live) {
+            return (string) $server->retrieveStatus()->value;
+        }
+
+        $cached = cache()->get("servers.{$server->uuid}.status");
+
+        return is_object($cached) && isset($cached->value) ? (string) $cached->value : 'unknown';
+    }
+
+    /** @return array<string, mixed> */
+    protected function cardLabels(): array
+    {
+        $t = fn (string $key): string => trans('deepfield::strings.'.$key);
+        $states = [];
+
+        foreach (array_keys(self::STATE_BUCKETS) as $state) {
+            $key = 'server/console.status.'.$state;
+            $label = trans($key);
+            $states[$state] = $label !== $key ? $label : ucwords(str_replace('_', ' ', $state));
+        }
+
+        return [
+            'cpu' => $t('card_cpu'),
+            'memory' => $t('card_memory'),
+            'disk' => $t('card_disk'),
+            'of' => $t('card_of'),
+            'unlimited' => $t('card_unlimited'),
+            'share' => $t('card_share'),
+            'console' => $t('card_console'),
+            'start' => trans('server/console.power_actions.start'),
+            'stop' => trans('server/console.power_actions.stop'),
+            'sending' => $t('card_sending'),
+            'confirm_title' => $t('card_confirm_title'),
+            'confirm_body' => $t('card_confirm_body'),
+            'cancel' => $t('card_cancel'),
+            'states' => $states,
+        ];
     }
 
     /**
@@ -330,8 +465,8 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
     }
 
     /**
-     * Body markup: the two backdrop canvases plus the attributes the stylesheet
-     * keys off.
+     * Body markup: the aurora field, the two backdrop canvases, and the
+     * attributes the stylesheet keys off.
      *
      * json_encode, not htmlspecialchars: entities are not decoded inside a
      * <script> element. coerce() has already reduced each value to one of the
@@ -355,7 +490,8 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             $script .= 'document.body.setAttribute('.json_encode($name).','.json_encode($value).');';
         }
 
-        return '<canvas id="df-nebula" aria-hidden="true"></canvas>'
+        return '<div id="df-aurora" aria-hidden="true"></div>'
+            .'<canvas id="df-nebula" aria-hidden="true"></canvas>'
             .'<canvas id="df-starfield" aria-hidden="true"></canvas>'
             ."<script>{$script}</script>";
     }

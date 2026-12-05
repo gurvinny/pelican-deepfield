@@ -13,9 +13,12 @@ The following typefaces are bundled in fonts/ and are distributed under the
 SIL Open Font License, Version 1.1. Their full license texts are included
 alongside them.
 
-  Space Grotesk    fonts/SpaceGrotesk-Variable.woff2    fonts/OFL.SpaceGrotesk.txt
-  JetBrains Mono   fonts/JetBrainsMono-Variable.woff2   fonts/OFL.JetBrainsMono.txt
-  Orbitron         fonts/Orbitron-Variable.woff2        fonts/OFL.Orbitron.txt
+  Inter            fonts/Inter-Variable.woff2           fonts/OFL.Inter.txt
+  IBM Plex Mono    fonts/IBMPlexMono-Medium.woff2       fonts/OFL.IBMPlexMono.txt
+
+Inter is subset to Latin and limited to weights 300-700. IBM Plex Mono carries
+the Reserved Font Name "Plex", so it ships unmodified: the original Medium
+weight, losslessly repackaged as WOFF2.
 
 The SIL Open Font License permits redistribution of these fonts, including
 when bundled with software, provided the license text accompanies them and the

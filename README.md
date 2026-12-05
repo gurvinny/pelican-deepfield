@@ -32,7 +32,7 @@
 - **Aurora accents** — cyan → teal → violet on primary buttons, active nav, focus rings, status badges; walked down in lightness for light mode so they stay legible on white.
 - **Readable glass** — sidebar and topbar float as translucent slabs with heavy tint; modals stay near-opaque.
 - **Terminal-first console** — CRT top bar, optional phosphor bloom and scanlines, four xterm palettes including a 1:1 Minecraft vanilla `§` match. The screen stays dark in light mode by default, so those palettes stay valid.
-- **Self-hosted type** — Orbitron display (dark mode), Space Grotesk UI and headings, JetBrains Mono code. No CDN, no Google Fonts.
+- **Self-hosted type** — Inter for the interface, IBM Plex Mono for readouts and code. No CDN, no Google Fonts.
 - **Filament-native settings** — every effect toggleable in-panel, persisted to `.env`. No migrations.
 - **Responsive & motion-safe** — sidebar collapses on narrow viewports; `prefers-reduced-motion` always honored.
 
@@ -115,7 +115,7 @@ Admin → Plugins → **Deepfield** → Settings. Values are written to `.env` a
 
 ## Performance
 
-- One `requestAnimationFrame` loop for stars, a second at ~10fps for the nebula. Both pause when the tab is hidden.
+- One `requestAnimationFrame` loop at ~30fps for the sky chart and stars; the aurora is a CSS animation. Both pause when the tab is hidden.
 - Pointer parallax is passive and eased — no synchronous layout thrash.
 - DPR-aware, capped at `2` so 4K displays don't melt.
 - `high` density holds 60fps on a mid-range 2019 laptop. Drop to `medium` if you hear fans.
@@ -160,6 +160,6 @@ instead — see [SECURITY.md](SECURITY.md) for scope and what to expect.
 
 MIT — see [`LICENSE`](LICENSE).
 
-Bundled fonts are **SIL OFL 1.1**, not MIT: **Space Grotesk**, **JetBrains Mono** and **Orbitron**. Their license texts ship alongside them in `fonts/OFL.*.txt`, and the attribution is recorded in [`NOTICE`](NOTICE).
+Bundled fonts are **SIL OFL 1.1**, not MIT: **Inter** and **IBM Plex Mono**. Their license texts ship alongside them in `fonts/OFL.*.txt`, and the attribution is recorded in [`NOTICE`](NOTICE).
 
 Made by [@gurvinny](https://github.com/gurvinny).

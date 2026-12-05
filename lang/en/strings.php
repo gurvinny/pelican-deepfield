@@ -71,4 +71,24 @@ return [
 
     'tab_title_suffix'     => 'Append " · Deepfield" to the browser tab title',
     'tab_title_suffix_help'=> 'Makes the tab easy to spot when you have several panels open.',
+
+    // Server list (fleet strip and cards)
+    'fleet_lede'           => 'Manage your worlds, all in one place.',
+    'fleet_label'          => 'Servers by state',
+    'fleet_total'          => 'servers',
+    'fleet_online'         => 'online',
+    'fleet_busy'           => 'starting / stopping',
+    'fleet_offline'        => 'offline',
+    'fleet_unavailable'    => 'unavailable',
+    'card_cpu'             => 'CPU',
+    'card_memory'          => 'Memory',
+    'card_disk'            => 'Storage',
+    'card_of'              => 'of',
+    'card_unlimited'       => 'Unlimited',
+    'card_share'           => 'Share of allocated capacity',
+    'card_console'         => 'Console',
+    'card_sending'         => 'Sending…',
+    'card_confirm_title'   => 'Stop :name?',
+    'card_confirm_body'    => 'Players on the server will be disconnected.',
+    'card_cancel'          => 'Cancel',
 ];

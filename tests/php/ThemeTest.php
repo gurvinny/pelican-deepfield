@@ -40,7 +40,7 @@ final class ThemeTest extends TestCase
         $this->assertNull((new DeepfieldPlugin())->getThemeFont());
         $css = (string) file_get_contents(DF_ROOT.'/resources/css/deepfield.css');
         preg_match_all("#url\\('([^']+\\.woff2)'\\)#", $css, $m);
-        $this->assertCount(3, $m[1]);
+        $this->assertCount(2, $m[1]); // Inter + IBM Plex Mono
         foreach ($m[1] as $rel) {
             $this->assertFileExists(DF_ROOT.'/resources/css/'.$rel);
         }
@@ -90,6 +90,7 @@ final class ThemeTest extends TestCase
         config(['deepfield.console_always_dark' => false, 'deepfield.panel_colors' => false, 'deepfield.scanline_density' => 'heavy']);
         $body = (new DeepfieldPlugin())->renderBody();
 
+        $this->assertStringContainsString('<div id="df-aurora" aria-hidden="true">', $body);
         $this->assertStringContainsString('<canvas id="df-nebula" aria-hidden="true">', $body);
         $this->assertStringContainsString('<canvas id="df-starfield" aria-hidden="true">', $body);
         $this->assertStringContainsString('setAttribute("data-df-console","auto")', $body);
@@ -133,15 +134,69 @@ final class ThemeTest extends TestCase
 
     public function test_fleet_frame_renders_only_on_the_server_list(): void
     {
+        $this->boot();
         $plugin = new DeepfieldPlugin();
         $this->assertSame('', $plugin->renderFleet([]));
         $this->assertSame('', $plugin->renderFleet(['App\\Filament\\Admin\\Pages\\Dashboard']));
         $html = $plugin->renderFleet([DeepfieldPlugin::SERVER_LIST_PAGE]);
         $this->assertStringContainsString('id="df-fleet"', $html);
         $this->assertStringContainsString('wire:ignore', $html);
-        foreach (['total', 'online', 'busy', 'offline'] as $key) {
+        $this->assertStringContainsString('class="df-fleet-lede"', $html);
+        foreach (['total', 'online', 'busy', 'offline', 'unavailable'] as $key) {
             $this->assertStringContainsString('data-df-n="'.$key.'"', $html);
         }
+        // The unavailable cell only shows when something is unavailable.
+        $this->assertMatchesRegularExpression('#data-df-cell="unavailable" hidden#', $html);
+    }
+
+    public function test_fleet_data_is_valid_json_with_labels_and_no_servers_when_signed_out(): void
+    {
+        $this->boot();
+        $this->app['translator']->addNamespace('deepfield', DF_ROOT.'/lang');
+        $html = (new DeepfieldPlugin())->renderFleet([DeepfieldPlugin::SERVER_LIST_PAGE]);
+        $this->assertSame(1, preg_match('#<script type="application/json" id="df-fleet-data">(.*?)</script>#s', $html, $m));
+        $data = json_decode($m[1], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([], $data['servers']);
+        foreach (['cpu', 'memory', 'disk', 'console', 'start', 'stop', 'confirm_title', 'cancel'] as $key) {
+            $this->assertIsString($data['labels'][$key]);
+            $this->assertNotSame('', $data['labels'][$key]);
+        }
+        $this->assertSame('CPU', $data['labels']['cpu']);
+        $this->assertSame('Stop :name?', $data['labels']['confirm_title']);
+        $this->assertSame('Running', $data['labels']['states']['running']);
+        $this->assertSame('Install Failed', $data['labels']['states']['install_failed']);
+    }
+
+    public function test_fleet_json_cannot_break_out_of_its_script_element(): void
+    {
+        $json = DeepfieldPlugin::json(['egg' => '</script><script>alert(1)</script>', 'q' => "'\"&"]);
+        $this->assertStringNotContainsString('<', $json);
+        $this->assertStringNotContainsString('>', $json);
+        $this->assertStringNotContainsString("'", $json);
+        $this->assertStringNotContainsString('&', $json);
+        $this->assertSame('</script><script>alert(1)</script>', json_decode($json, true)['egg']);
+    }
+
+    public function test_every_pelican_state_has_a_fleet_bucket(): void
+    {
+        $expected = [
+            'running' => 'online',
+            'starting' => 'busy', 'stopping' => 'busy', 'restarting' => 'busy', 'installing' => 'busy',
+            'restoring_backup' => 'busy', 'removing' => 'busy', 'paused' => 'busy',
+            'offline' => 'offline', 'exited' => 'offline', 'dead' => 'offline', 'created' => 'offline',
+            'suspended' => 'unavailable', 'install_failed' => 'unavailable', 'reinstall_failed' => 'unavailable',
+            'missing' => 'unavailable', 'unknown' => 'unknown',
+        ];
+        foreach ($expected as $state => $bucket) {
+            $this->assertSame($bucket, DeepfieldPlugin::bucket($state), $state);
+        }
+        // Every state Pelican itself defines is listed explicitly.
+        foreach ([\App\Enums\ContainerStatus::cases(), \App\Enums\ServerState::cases()] as $cases) {
+            foreach ($cases as $case) {
+                $this->assertArrayHasKey($case->value, DeepfieldPlugin::STATE_BUCKETS, $case->value);
+            }
+        }
+        $this->assertSame('busy', DeepfieldPlugin::bucket('some_future_state'));
     }
 
     public function test_telemetry_frame_renders_only_on_the_console(): void

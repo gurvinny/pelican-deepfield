@@ -1,17 +1,18 @@
 /*
  * Deepfield body module: the Observatory sky and small panel extras.
  *
- * Two canvases from the theme's body hook: #df-nebula holds the optional haze
- * and is redrawn only on resize or mode change; #df-starfield holds the chart
- * and its stars, turning slowly about a pole below the screen at ~30 fps, with
- * a shooting star every several seconds and a satellite now and then (dark
- * mode only: in light mode they read as rendering faults). Paused while the
- * tab is hidden, frozen when motion is reduced.
+ * The theme's body hook places #df-aurora (a CSS field of colour that roams
+ * slowly behind everything), #df-nebula (an optional static haze) and
+ * #df-starfield: a radar-style chart centred on the viewport, its rings and
+ * radials turning slowly by the wall clock, stars turning a little faster,
+ * and a faint shooting star now and then (dark mode only: in light mode they
+ * read as rendering faults). ~30 fps, paused while the tab is hidden, frozen
+ * when motion is reduced.
  */
 import { parseSettings, motionAllowed, withSuffix } from './lib/settings.js';
 import {
-    starCount, makeStars, skyFrame, graticule, twinkle, mulberry32, place, rotationAt,
-    nextMeteorDelay, makeMeteor, meteorAt, nextSatelliteDelay, makeSatellite, satelliteAt,
+    starCount, makeStars, mulberry32, place, rotationAt, chart, twinkle,
+    FIRST_METEOR_MS, nextMeteorDelay, makeMeteor, meteorAt,
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
 import { parseReading, level, pushSample, approach, GAUGE_START, gaugeAngle, streamPoints } from './lib/telemetry.js';
@@ -20,8 +21,8 @@ const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
 const FRAME_MS = 1000 / 30;
 
 const sky = {
-    stars: [], raf: 0, last: 0, w: 0, h: 0, dpr: 1, frame: null, haze: null, stage: null, settings: null,
-    meteors: [], nextMeteor: 0, satellite: null, nextSatellite: 0, rng: Math.random, colours: null,
+    stars: [], raf: 0, last: 0, w: 0, h: 0, dpr: 1, haze: null, stage: null, settings: null,
+    meteor: null, nextMeteor: 0, rng: Math.random, colours: null,
 };
 
 const isDark = () => document.documentElement.classList.contains('dark');
@@ -37,52 +38,11 @@ function fit(canvas) {
     return ctx;
 }
 
-/* Aurora: a few soft curtains of colour held to the edges, never behind the
-   content column. Colours from --df-aurora-1..5 (rgb triplets), strength
-   from --df-aurora-alpha; the canvas itself drifts slowly in CSS. */
-function drawAurora(ctx) {
-    const alpha = parseFloat(css('--df-aurora-alpha')) || 0;
-    if (!alpha) return;
-    const c = [1, 2, 3, 4, 5].map((i) => css(`--df-aurora-${i}`));
-    const { w, h } = sky;
-    const big = Math.max(w, h);
-    // [x, y, radius, colour, strength, squash]. Overlapping curtains of
-    // different hues blend into one gradient at each edge.
-    const blobs = [
-        // Top-right corner: violet into azure, magenta at the tip, a thin
-        // green ribbon along the very top.
-        [w * 1.04, -h * 0.1, big * 0.58, c[1], 1, 0.42],
-        [w * 0.84, -h * 0.05, big * 0.38, c[0], 0.8, 0.46],
-        [w * 0.62, -h * 0.07, big * 0.28, c[2], 0.75, 0.4],
-        [w * 0.92, -h * 0.12, big * 0.3, c[4], 0.35, 0.22],
-        // Left edge, low: azure rising into violet, rose at the foot.
-        [-w * 0.08, h * 0.84, big * 0.46, c[0], 0.85, 0.62],
-        [-w * 0.04, h * 0.58, big * 0.3, c[1], 0.7, 0.7],
-        [w * 0.06, h * 1.06, big * 0.26, c[3], 0.5, 0.5],
-        // Bottom-right: magenta and rose.
-        [w * 0.98, h * 1.08, big * 0.36, c[2], 0.75, 0.5],
-        [w * 0.78, h * 1.1, big * 0.24, c[3], 0.55, 0.45],
-    ];
-    for (const [x, y, r, rgb, k, squash] of blobs) {
-        if (!rgb) continue;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(1, squash);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-        g.addColorStop(0, `rgb(${rgb} / ${(alpha * k).toFixed(3)})`);
-        g.addColorStop(0.45, `rgb(${rgb} / ${(alpha * k * 0.4).toFixed(3)})`);
-        g.addColorStop(1, `rgb(${rgb} / 0)`);
-        ctx.fillStyle = g;
-        ctx.fillRect(-r, -r, r * 2, r * 2);
-        ctx.restore();
-    }
-}
-
+/* Optional haze (setting, off by default): one soft glow, drawn once. */
 function drawHaze() {
     const ctx = sky.haze;
     if (!ctx) return;
     ctx.clearRect(0, 0, sky.w, sky.h);
-    drawAurora(ctx);
     if (!sky.settings.nebula_enabled) return;
     const rgb = HAZE[sky.settings.nebula_hue] || HAZE.violet;
     const g = ctx.createRadialGradient(sky.w * 0.25, sky.h * 0.2, 0, sky.w * 0.25, sky.h * 0.2, Math.max(sky.w, sky.h) * 0.7);
@@ -93,63 +53,50 @@ function drawHaze() {
 }
 
 function drawChart(ctx, rot) {
-    const { pole, arcs, spokes } = graticule(sky.frame, rot);
+    const { cx, cy, reach, rings, spokes } = chart(sky.w, sky.h);
     const { minor, major } = sky.colours;
-    ctx.lineWidth = 1;
-    for (const a of arcs) {
-        ctx.strokeStyle = a.major ? major : minor;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.lineWidth = 0.65;
+    ctx.globalAlpha = 0.38;
+    for (const ring of rings) {
+        ctx.strokeStyle = ring.major ? major : minor;
         ctx.beginPath();
-        ctx.arc(pole.x, pole.y, a.r, Math.PI, 2 * Math.PI);
+        ctx.arc(0, 0, ring.r, 0, Math.PI * 2);
         ctx.stroke();
     }
     for (const s of spokes) {
         ctx.strokeStyle = s.major ? major : minor;
         ctx.beginPath();
-        ctx.moveTo(s.x1, s.y1);
-        ctx.lineTo(s.x2, s.y2);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(s.a) * reach, Math.sin(s.a) * reach);
         ctx.stroke();
     }
+    ctx.restore();
 }
 
-function drawTransients(ctx, now) {
-    const { star } = sky.colours;
-    if (now >= sky.nextMeteor) {
-        sky.meteors.push(makeMeteor(sky.w, sky.h, sky.rng, now));
+function drawMeteor(ctx, now) {
+    if (!sky.meteor && now >= sky.nextMeteor) {
+        sky.meteor = makeMeteor(sky.w, sky.h, sky.rng, now);
         sky.nextMeteor = now + nextMeteorDelay(sky.rng);
     }
-    sky.meteors = sky.meteors.filter((m) => {
-        const p = meteorAt(m, now);
-        if (!p) return false;
-        const g = ctx.createLinearGradient(p.tx, p.ty, p.x, p.y);
-        g.addColorStop(0, `rgb(${star} / 0)`);
-        g.addColorStop(1, `rgb(${star} / ${(p.alpha * 0.85).toFixed(3)})`);
-        ctx.strokeStyle = g;
-        ctx.lineWidth = 1.3;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(p.tx, p.ty);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-        ctx.fillStyle = `rgb(${star} / ${p.alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.2, 0, Math.PI * 2);
-        ctx.fill();
-        return true;
-    });
-
-    if (!sky.satellite && now >= sky.nextSatellite) sky.satellite = makeSatellite(sky.w, sky.h, sky.rng, now);
-    if (sky.satellite) {
-        const p = satelliteAt(sky.satellite, now);
-        if (!p) {
-            sky.satellite = null;
-            sky.nextSatellite = now + nextSatelliteDelay(sky.rng);
-        } else {
-            ctx.fillStyle = `rgb(${star} / ${(p.alpha * 0.55).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 1, 0, Math.PI * 2);
-            ctx.fill();
-        }
+    if (!sky.meteor) return;
+    const p = meteorAt(sky.meteor, now);
+    if (!p) {
+        sky.meteor = null;
+        return;
     }
+    const { star } = sky.colours;
+    const g = ctx.createLinearGradient(p.tx, p.ty, p.x, p.y);
+    g.addColorStop(0, `rgb(${star} / 0)`);
+    g.addColorStop(1, `rgb(${star} / ${p.alpha.toFixed(3)})`);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.tx, p.ty);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
 }
 
 function draw(now) {
@@ -161,23 +108,23 @@ function draw(now) {
     drawChart(ctx, rot);
     const { star, ring } = sky.colours;
     for (const s of sky.stars) {
-        const { x, y } = place(s, sky.frame, rot);
-        if (x < -8 || y < -8 || x > sky.w + 8 || y > sky.h + 8) continue;
-        const a = s.a * (frozen ? 1 : twinkle(s, now));
+        const { x, y } = place(s, sky.w, sky.h, rot);
+        if (x < 0 || y < 0 || x > sky.w || y > sky.h) continue;
+        const a = s.opacity * (frozen ? 1 : twinkle(s, now));
         ctx.fillStyle = `rgb(${star} / ${a.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(x, y, s.catalogued ? s.size + 0.5 : s.size, 0, Math.PI * 2);
+        ctx.arc(x, y, s.size, 0, Math.PI * 2);
         ctx.fill();
-        if (s.catalogued) {
+        if (s.ring) {
             ctx.strokeStyle = ring;
-            ctx.globalAlpha = 0.4;
+            ctx.globalAlpha = 0.28;
             ctx.beginPath();
-            ctx.arc(x, y, 6, 0, Math.PI * 2);
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
             ctx.stroke();
             ctx.globalAlpha = 1;
         }
     }
-    if (!frozen && isDark()) drawTransients(ctx, now);
+    if (!frozen && isDark()) drawMeteor(ctx, now);
 }
 
 function loop(ms) {
@@ -202,20 +149,17 @@ function build() {
     sky.h = window.innerHeight;
     sky.haze = fit(haze);
     sky.stage = fit(stage);
-    sky.frame = skyFrame(sky.w, sky.h);
     sky.colours = {
         minor: css('--df-sky-grid'),
         major: css('--df-sky-major'),
         star: css('--df-sky-star') || '226 233 255',
         ring: css('--df-sky-ring') || '#4fd8ff',
     };
-    // Seeded from the viewport so the same screen keeps the same sky.
-    sky.stars = makeStars(starCount(sky.settings.star_density, sky.w, sky.h), sky.frame, mulberry32(sky.w * 7919 + sky.h));
+    // Fixed seed: the same sky on every page and every screen.
+    sky.stars = makeStars(starCount(sky.settings.star_density, sky.w), mulberry32(47));
     const now = performance.now();
-    sky.meteors = [];
-    sky.satellite = null;
-    sky.nextMeteor = now + 2500 + Math.random() * 4000;
-    sky.nextSatellite = now + nextSatelliteDelay(sky.rng) * 0.4;
+    sky.meteor = null;
+    sky.nextMeteor = now + FIRST_METEOR_MS;
     drawHaze();
     draw(now);
     if (!still() && !document.hidden) sky.raf = requestAnimationFrame(loop);
@@ -229,7 +173,12 @@ window.addEventListener('resize', () => {
         if (window.innerWidth !== sky.w || window.innerHeight !== sky.h) build();
     }, 150);
 }, { passive: true });
-document.addEventListener('visibilitychange', () => (document.hidden ? stop() : build()));
+// Hidden tab: stop the canvas, and pause the CSS aurora and status lights.
+document.addEventListener('visibilitychange', () => {
+    document.documentElement.toggleAttribute('data-df-paused', document.hidden);
+    if (document.hidden) stop();
+    else build();
+});
 document.addEventListener('livewire:navigated', build);
 
 // The theme switcher flips .dark without navigating; repaint only on a real flip.
@@ -240,44 +189,340 @@ new MutationObserver(() => {
     build();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-/* ---- Fleet summary (server list hero) ------------------------------
- * The theme's hook puts an empty #df-fleet on the server list; this counts the
- * cards by the state class on Pelican's status strip. Cards poll on their own,
- * so one observer on the table keeps the numbers live. */
-const FLEET_STATES = { success: 'online', warning: 'busy', info: 'busy', primary: 'busy', danger: 'offline', gray: 'offline' };
+/* ---- Server list: fleet strip, cards, power -------------------------
+ * The theme's hook puts #df-fleet on the server list with a JSON map of every
+ * server the viewer can open (#df-fleet-data, keyed by the short id in each
+ * card's console URL). This module:
+ *   - counts the active ownership group (My / Others / All) into the strip,
+ *     letting each card on the page override its entry with its live state;
+ *   - dresses each Pelican card: egg and address under the name, a status
+ *     label, the gauges as instruments, and a Console + Start/Stop row;
+ *   - sends power through Pelican's own `powerAction` listener on the list
+ *     page, which checks the permission and the server's state again.
+ * Pelican re-renders a card every 15s and Livewire's morph drops what this
+ * added, so decoration is idempotent and re-runs on every change. */
+const CARD_SEL = '.fi-ta-record .relative.cursor-pointer';
+const fleetState = { data: null, pending: new Map(), observer: null, frame: 0 };
 
-function fleet() {
+/* Pelican's status icon (Tabler) and colour give the exact state live. */
+const ICON_STATES = {
+    'heartbeat': () => 'running',
+    'heart-up': (c) => (c === 'primary' ? 'restoring_backup' : 'starting'),
+    'heart-plus': () => 'created',
+    'heart-bolt': (c) => (c === 'primary' ? 'installing' : 'restarting'),
+    'heart-exclamation': () => 'exited',
+    'heart-pause': () => 'paused',
+    'heart-x': () => 'offline',
+    'heart-down': () => 'removing',
+    'heart-search': () => 'missing',
+    'heart-minus': () => 'stopping',
+    'heart-cancel': () => 'suspended',
+};
+const BUCKETS = {
+    running: 'online',
+    starting: 'busy', stopping: 'busy', restarting: 'busy', removing: 'busy', paused: 'busy', installing: 'busy', restoring_backup: 'busy',
+    offline: 'offline', exited: 'offline', dead: 'offline', created: 'offline',
+    suspended: 'unavailable', install_failed: 'unavailable', reinstall_failed: 'unavailable', missing: 'unavailable',
+    unknown: 'unknown',
+};
+const bucketOf = (state) => BUCKETS[state] || 'busy';
+const STARTABLE = new Set(['offline', 'exited', 'dead', 'created']);
+// heart-x covers offline, dead and both install failures: the map tells them apart.
+const HEART_X = new Set(['offline', 'dead', 'install_failed', 'reinstall_failed']);
+
+const ICONS = {
+    cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/>',
+    memory: '<rect x="3" y="6" width="18" height="11" rx="2"/><path d="M7 10h3v3H7zm7 0h3v3h-3zM6 17v3m4-3v3m4-3v3m4-3v3"/>',
+    disk: '<path d="m5 4-3 12v4h20v-4L19 4Z"/><path d="M2 15h20m-5 3h2"/>',
+    console: '<path d="m5 7 5 5-5 5m8 0h6"/>',
+    start: '<path d="m8 5 11 7-11 7Z"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+};
+const svg = (key, cls) => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const numberFmt = () => new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 });
+
+function readFleetData() {
+    const el = document.getElementById('df-fleet-data');
+    if (!el) return null;
+    try {
+        const data = JSON.parse(el.textContent || '{}');
+        return data && typeof data === 'object' ? data : null;
+    } catch {
+        return null;
+    }
+}
+
+const cardKey = (card) => card.getAttribute('x-on:click')?.match(/\/server\/([^/'"\s]+)\//)?.[1] || null;
+const consoleUrl = (card) => card.getAttribute('x-on:click')?.match(/(https?:\/\/[^'"\s]+|\/server\/[^'"\s]+)/)?.[1] || null;
+
+/* The state a card shows now, from Pelican's status icon; null while the
+   card is still its lazy placeholder. */
+function liveState(card, entry) {
+    const btn = card.querySelector(':scope > .flex-1 .fi-icon-btn');
+    const icon = [...(btn?.querySelector('svg')?.classList || [])].find((c) => c.startsWith('icon-tabler-'))?.slice(12);
+    if (!icon || !ICON_STATES[icon]) return null;
+    const colour = [...btn.classList].find((c) => /^fi-color-[a-z]+$/.test(c))?.slice(9);
+    const state = ICON_STATES[icon](colour);
+    if (state === 'offline' && entry && HEART_X.has(entry.state)) return entry.state;
+    return state;
+}
+
+function liveLabel(card, state, labels) {
+    const tip = card.querySelector(':scope > .flex-1 .fi-icon-btn')?.getAttribute('x-tooltip') || '';
+    const m = tip.match(/content:\s*'((?:[^'\\]|\\.)*)'/);
+    return m ? m[1].replace(/\\(.)/g, '$1') : (labels?.states?.[state] || state);
+}
+
+function activeGroup() {
+    const root = document.querySelector('.fi-page')?.closest('[wire\\:id]');
+    let tab = null;
+    try {
+        tab = root && window.Livewire?.find(root.getAttribute('wire:id'))?.activeTab;
+    } catch {
+        tab = null;
+    }
+    return tab === 'other' || tab === 'all' ? tab : (document.querySelector('.fi-page .fi-tabs') ? 'my' : 'all');
+}
+
+/* One gauge: Pelican's progressbar plus its "used / limit" label. */
+function readGauge(bar) {
+    const label = bar.getAttribute('aria-label') || '';
+    const [usedText = '', limitText = ''] = label.split(/\s+\/\s+/);
+    const now = parseFloat(bar.getAttribute('aria-valuenow'));
+    const max = parseFloat(bar.getAttribute('aria-valuemax'));
+    const unlimited = /∞/.test(limitText) || limitText.trim() === '';
+    const ratio = !unlimited && max > 0 && Number.isFinite(now) ? Math.max(0, now) / max : null;
+    const m = usedText.trim().match(/^([-+]?[\d.,\s]*\d)\s*(.*)$/);
+    return {
+        value: m ? m[1] : usedText.trim(),
+        unit: m ? m[2] : '',
+        capacity: unlimited ? null : limitText.trim(),
+        ratio,
+        tone: ratio == null ? 'normal' : ratio >= 0.9 ? 'critical' : ratio >= 0.75 ? 'warning' : 'normal',
+    };
+}
+
+function dressGauges(card, labels) {
+    const fmt = numberFmt();
+    const names = [['cpu', labels.cpu], ['memory', labels.memory], ['disk', labels.disk]];
+    const bars = card.querySelectorAll(':scope > .flex-1 [role="progressbar"]');
+    bars.forEach((bar, i) => {
+        const [key, name] = names[i] || names[2];
+        const g = readGauge(bar);
+        const pct = g.ratio == null ? '—' : `${fmt.format(g.ratio * 100)}%`;
+        const head = `<span class="df-meter-name">${svg(key, 'df-meter-icon')}${esc(name)}</span><span class="df-meter-pct" title="${esc(labels.share)}">${esc(pct)}</span>`;
+        const value = `<span class="df-reading">${esc(g.value)}</span><span class="df-reading-unit">${esc(g.unit)}</span>`;
+        const cap = `${esc(labels.of)} <strong>${esc(g.capacity ?? labels.unlimited)}</strong>`;
+        const col = bar.parentElement;
+        const sig = head + value + cap;
+        bar.dataset.dfTone = g.tone;
+        bar.toggleAttribute('data-df-unlimited', g.ratio == null);
+        if (col.__dfSig === sig && col.querySelector(':scope > .df-meter-head')) return;
+        col.__dfSig = sig;
+        col.querySelectorAll(':scope > .df-meter-head, :scope > .df-value, :scope > .df-meter-cap').forEach((n) => n.remove());
+        bar.insertAdjacentHTML('beforebegin', `<div class="df-meter-head">${head}</div><div class="df-value">${value}</div>`);
+        bar.insertAdjacentHTML('afterend', `<div class="df-meter-cap">${cap}</div>`);
+    });
+}
+
+/* Which power control a card offers, if any. */
+function powerFor(entry, state, pendingAt) {
+    if (!entry || entry.conflict || !(entry.start || entry.stop)) return null;
+    if (pendingAt) return { action: null, busy: true };
+    if (state === 'running') return entry.stop ? { action: 'stop' } : null;
+    if (STARTABLE.has(state)) return entry.start ? { action: 'start' } : null;
+    return { action: null, busy: false };
+}
+
+function dressCard(card, data) {
+    const pane = card.querySelector(':scope > .flex-1');
+    if (!pane || !pane.querySelector('[role="progressbar"]')) return null; // lazy placeholder
+    const key = cardKey(card);
+    const entry = key ? data?.servers?.[key] : null;
+    const labels = data?.labels || {};
+    const state = liveState(card, entry) || entry?.state || 'unknown';
+    const bucket = bucketOf(state);
+    card.dataset.dfState = state;
+    card.dataset.dfBucket = bucket;
+
+    // Pending clears once the state moves, or after 15s (a failed send).
+    const pending = key ? fleetState.pending.get(key) : null;
+    if (pending && (pending.from !== state || Date.now() - pending.at > 15000)) fleetState.pending.delete(key);
+    const pendingAt = key && fleetState.pending.has(key);
+
+    // Head: egg and address under the name, the state on the right.
+    const head = pane.querySelector(':scope > .flex.items-center:not(.justify-between)');
+    const name = head?.querySelector('h2');
+    if (head && name) {
+        const address = pane.querySelector('.sm\\:block p:last-child')?.textContent.trim() || '';
+        const uptime = name.querySelector('span')?.textContent.trim().replace(/^\(|\)$/g, '') || '';
+        const kind = [entry?.egg, address].filter(Boolean).join(' · ');
+        const label = liveLabel(card, state, labels);
+        const sig = `${kind}|${label}|${uptime}`;
+        if (head.__dfSig !== sig || !head.querySelector(':scope > .df-status')) {
+            head.__dfSig = sig;
+            head.querySelectorAll(':scope > .df-kind, :scope > .df-status').forEach((n) => n.remove());
+            if (kind) name.insertAdjacentHTML('afterend', `<p class="df-kind">${esc(kind)}</p>`);
+            head.insertAdjacentHTML('beforeend', `<span class="df-status"${state === 'running' && uptime ? ` title="${esc(uptime)}"` : ''}><i class="df-status-dot" aria-hidden="true"></i>${esc(label)}</span>`);
+        }
+    }
+
+    dressGauges(card, labels);
+
+    // Actions: Console, and Start or Stop when the viewer may send it.
+    const url = consoleUrl(card);
+    const power = powerFor(entry, state, pendingAt);
+    let powerHtml = '';
+    if (power) {
+        const action = power.action;
+        const text = power.busy ? labels.sending : action ? labels[action] : liveLabel(card, state, labels);
+        powerHtml = `<button type="button" class="df-act df-act-power" data-df-power="${action || ''}"${action ? '' : ' disabled'}${power.busy ? ' aria-busy="true"' : ''}>${svg(action === 'stop' || state === 'stopping' ? 'stop' : 'start', 'df-act-icon')}<span>${esc(text)}</span></button>`;
+    }
+    const consoleHtml = url ? `<a class="df-act df-act-console" href="${esc(url)}" wire:navigate>${svg('console', 'df-act-icon')}<span>${esc(labels.console || 'Console')}</span></a>` : '';
+    const sig = consoleHtml + powerHtml;
+    if (pane.__dfActSig !== sig || !pane.querySelector(':scope > .df-actions')) {
+        pane.__dfActSig = sig;
+        pane.querySelector(':scope > .df-actions')?.remove();
+        pane.insertAdjacentHTML('beforeend', `<div class="df-actions" data-df-key="${esc(key || '')}">${sig}</div>`);
+    }
+    return key ? { key, bucket } : null;
+}
+
+function countFleet(el, data, live) {
+    const group = activeGroup();
+    const tally = { total: 0, online: 0, busy: 0, offline: 0, unavailable: 0 };
+    const servers = data?.servers || {};
+    const keys = Object.keys(servers);
+    if (keys.length) {
+        for (const key of keys) {
+            const s = servers[key];
+            if (group === 'my' && !s.mine) continue;
+            if (group === 'other' && s.mine) continue;
+            tally.total++;
+            const b = live.get(key) || s.bucket;
+            if (b in tally) tally[b]++;
+        }
+    } else {
+        for (const b of live.values()) {
+            tally.total++;
+            if (b in tally) tally[b]++;
+        }
+    }
+    // The lede stays; the strip goes when the group is empty.
+    el.hidden = false;
+    el.querySelector('.df-fleet-strip')?.toggleAttribute('hidden', tally.total === 0);
+    for (const k of Object.keys(tally)) {
+        const n = el.querySelector(`[data-df-n="${k}"]`);
+        if (n && n.textContent !== String(tally[k])) n.textContent = String(tally[k]);
+    }
+    el.querySelector('[data-df-cell="unavailable"]')?.toggleAttribute('hidden', tally.unavailable === 0);
+}
+
+function serverList() {
     const el = document.getElementById('df-fleet');
     if (!el) return;
-    const count = () => {
-        const tally = { online: 0, busy: 0, offline: 0 };
-        let total = 0;
-        document.querySelectorAll('.fi-ta-record .relative.cursor-pointer > .fi-color').forEach((strip) => {
-            const cls = [...strip.classList].find((c) => c.startsWith('fi-color-'));
-            const bucket = FLEET_STATES[cls?.slice(9)] || 'offline';
-            tally[bucket]++;
-            total++;
+    if (!fleetState.data || !fleetState.data.__el?.isConnected) {
+        fleetState.data = readFleetData() || { servers: {}, labels: {} };
+        fleetState.data.__el = document.getElementById('df-fleet-data');
+    }
+    const run = () => {
+        const live = new Map();
+        document.querySelectorAll(CARD_SEL).forEach((card) => {
+            if (!card.querySelector(':scope > .fi-color')) return;
+            const r = dressCard(card, fleetState.data);
+            if (r) live.set(r.key, r.bucket);
         });
-        el.hidden = total === 0;
-        el.dataset.state = tally.online === total ? 'all' : tally.online ? 'some' : 'none';
-        for (const k of ['online', 'busy', 'offline']) {
-            const n = el.querySelector(`[data-df-n="${k}"]`);
-            if (n) n.textContent = String(tally[k]);
-        }
-        const t = el.querySelector('[data-df-n="total"]');
-        if (t) t.textContent = String(total);
-        el.querySelector('[data-df-word="one"]')?.toggleAttribute('hidden', total !== 1);
-        el.querySelector('[data-df-word="many"]')?.toggleAttribute('hidden', total === 1);
+        countFleet(el, fleetState.data, live);
     };
-    count();
-    if (el.__dfObserved) return;
-    el.__dfObserved = true;
-    let pending = 0;
-    new MutationObserver(() => {
-        if (pending) return;
-        pending = requestAnimationFrame(() => { pending = 0; count(); });
-    }).observe(el.closest('.fi-page') || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    run();
+    fleetState.observer?.disconnect();
+    // Run straight from the observer (a microtask after Livewire's morph), so
+    // a card it just re-rendered is dressed again before the next paint. The
+    // pass is idempotent: our own writes come back here and change nothing.
+    fleetState.observer = new MutationObserver((mutations) => {
+        if (fleetState.frame) return;
+        if (mutations.every((m) => m.target instanceof Element && m.target.closest('.df-actions, .df-meter-head, .df-value, .df-meter-cap, .df-status, .df-kind, #df-fleet'))) return;
+        fleetState.frame = 1;
+        try { run(); } finally { fleetState.frame = 0; }
+    });
+    fleetState.observer.observe(el.closest('.fi-page') || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-valuenow', 'aria-label'] });
 }
+
+/* Stop asks first. One native dialog, outside anything Livewire morphs. */
+function confirmStop(name, labels) {
+    let dlg = document.getElementById('df-confirm');
+    if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'df-confirm';
+        dlg.className = 'df-confirm';
+        dlg.innerHTML = '<form method="dialog"><h2 class="df-confirm-title"></h2><p class="df-confirm-body"></p>'
+            + '<div class="df-confirm-actions"><button value="cancel" class="df-act df-confirm-cancel"></button>'
+            + '<button value="stop" class="df-act df-confirm-stop"></button></div></form>';
+        document.body.append(dlg);
+    }
+    dlg.querySelector('.df-confirm-title').textContent = (labels.confirm_title || 'Stop :name?').replace(':name', name);
+    dlg.querySelector('.df-confirm-body').textContent = labels.confirm_body || '';
+    dlg.querySelector('.df-confirm-cancel').textContent = labels.cancel || 'Cancel';
+    dlg.querySelector('.df-confirm-stop').textContent = labels.stop || 'Stop';
+    return new Promise((resolve) => {
+        dlg.returnValue = '';
+        dlg.addEventListener('close', () => resolve(dlg.returnValue === 'stop'), { once: true });
+        dlg.showModal();
+        dlg.querySelector('.df-confirm-cancel').focus();
+    });
+}
+
+async function sendPower(btn) {
+    const action = btn.dataset.dfPower;
+    const card = btn.closest(CARD_SEL);
+    const key = btn.closest('.df-actions')?.dataset.dfKey;
+    const data = fleetState.data;
+    const entry = key && data?.servers?.[key];
+    if (!action || !card || !entry || fleetState.pending.has(key) || !window.Livewire) return;
+    if (action === 'stop') {
+        const name = card.querySelector('h2')?.firstChild?.textContent.trim() || '';
+        if (!(await confirmStop(name, data.labels || {}))) return;
+    }
+    hookPowerReplies();
+    fleetState.pending.set(key, { at: Date.now(), from: card.dataset.dfState });
+    serverList();
+    window.Livewire.dispatch('powerAction', { server: entry.id, action });
+    // A failed send leaves the state unchanged: let the button come back.
+    setTimeout(() => document.getElementById('df-fleet') && serverList(), 15500);
+}
+
+/* Pelican answers a power signal with a notification (and, on success, a
+   reload). Once the request that carried it returns, the button comes back. */
+let powerHooked = false;
+function hookPowerReplies() {
+    if (powerHooked || !window.Livewire?.hook) return;
+    powerHooked = true;
+    window.Livewire.hook('commit', ({ commit, succeed, fail }) => {
+        const calls = commit?.calls || [];
+        if (!calls.some((c) => c?.method === '__dispatch' && c?.params?.[0] === 'powerAction')) return;
+        const done = () => setTimeout(() => {
+            fleetState.pending.clear();
+            if (document.getElementById('df-fleet')) serverList();
+        }, 0);
+        succeed?.(done);
+        fail?.(done);
+    });
+}
+
+/* Capture phase, so the card's own click (open the console) never sees it. */
+document.addEventListener('click', (e) => {
+    const act = e.target instanceof Element ? e.target.closest('.df-actions .df-act') : null;
+    if (!act) return;
+    e.stopPropagation();
+    if (act.matches('.df-act-power')) {
+        e.preventDefault();
+        sendPower(act);
+    }
+}, true);
+document.addEventListener('auxclick', (e) => {
+    if (e.target instanceof Element && e.target.closest('.df-actions')) e.stopPropagation();
+}, true);
 
 /* ---- Server cards: reflection under the pointer ----------------------
  * One delegated listener, so it survives Livewire re-rendering the list.
@@ -299,6 +544,16 @@ document.addEventListener('pointermove', (e) => {
         p.style.setProperty('--df-mx', `${(x - r.left).toFixed(0)}px`);
         p.style.setProperty('--df-my', `${(y - r.top).toFixed(0)}px`);
     });
+}, { passive: true });
+
+/* Tabs and card buttons: the same light, smaller, at --df-gx/--df-gy. */
+document.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || !(e.target instanceof Element)) return;
+    const el = e.target.closest('.df-act, .fi-tabs-item');
+    if (!el || el.disabled) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--df-gx', `${(e.clientX - r.left).toFixed(0)}px`);
+    el.style.setProperty('--df-gy', `${(e.clientY - r.top).toFixed(0)}px`);
 }, { passive: true });
 
 /* ---- Live telemetry (server console) --------------------------------
@@ -455,7 +710,7 @@ function drawGauge(ctx, cx, cy, r, key, name, mono, ui) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = f == null ? css('--df-ink-3') : css('--df-ink');
-    ctx.font = `600 ${Math.round(r * 0.52)}px ${mono}`;
+    ctx.font = `500 ${Math.round(r * 0.52)}px ${mono}`;
     const num = fmtPct(f);
     ctx.fillText(num, cx - (f == null ? 0 : r * 0.12), cy + r * 0.16);
     if (f != null) {
@@ -579,6 +834,9 @@ function drawTele(now, dt) {
     for (const [key] of GAUGES) tele.shown[key] = dt == null ? tele.target[key] : approach(tele.shown[key], tele.target[key], dt);
     const { w, h } = tele;
     ctx.clearRect(0, 0, w, h);
+    // The deck is hidden below 1280px, where the canvas can measure too
+    // small to hold a gauge: nothing to draw then.
+    if (w < 120 || h < 120) return;
     const mono = css('--df-font-mono') || 'monospace';
     const ui = css('--df-font-ui') || 'sans-serif';
     const cell = w / 3;
@@ -800,12 +1058,12 @@ function boot() {
     tabTitle(settings);
     audioCues(settings);
     terminalRefit();
-    fleet();
+    serverList();
     startTele();
     termBar();
 }
 
 document.addEventListener('livewire:navigated', terminalRefit);
-document.addEventListener('livewire:navigated', fleet);
+document.addEventListener('livewire:navigated', serverList);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
