@@ -1066,8 +1066,8 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-
    right. Pelican's power menu (restart, kill) moves to the action row. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) {
     display: grid;
-    grid-template-columns: 30px minmax(0, 1fr) auto;
-    grid-template-areas: 'icon name status' 'icon kind status';
+    grid-template-columns: 30px minmax(0, max-content) auto minmax(0, 1fr) auto;
+    grid-template-areas: 'icon name power . status' 'icon kind kind kind status';
     grid-template-rows: auto 1fr;
     column-gap: 13px;
     align-items: start;
@@ -1125,18 +1125,17 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-
     50%, 100% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--df-ok) 0%, transparent); }
 }
 html[data-df-paused] .df-status-dot { animation-play-state: paused; }
+/* Pelican's power menu (restart, kill) sits right after the name. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .end-0 {
-    position: absolute;
-    right: 25px;
-    bottom: 25px;
+    grid-area: power;
+    align-self: start;
+    margin-top: 1px;
+    position: relative;
     z-index: 2;
 }
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .end-0 > div {
     padding: 0;
     background: transparent;
-}
-.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1:has(> .flex.items-center:not(.justify-between) > .end-0) > .df-actions {
-    padding-inline-end: 52px;
 }
 /* The description, when the server has one. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .text-left {
@@ -1370,8 +1369,8 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
    come back on one column (900px down), and go again on phones. */
 @media (max-width: 1050px) and (min-width: 901px), (max-width: 440px) {
     .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: 'name status' 'kind status';
+        grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr) auto;
+        grid-template-areas: 'name power . status' 'kind kind kind status';
         column-gap: 10px;
     }
     .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .fi-icon-btn { display: none; }
@@ -1385,12 +1384,10 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
 }
 @media (max-width: 760px) {
     .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 { padding: 24px; }
-    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .end-0 { right: 24px; bottom: 24px; }
 }
 @media (max-width: 440px) {
     .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 { padding: 19px; }
     .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) { min-height: 62px; gap: 8px; }
-    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) > .end-0 { right: 19px; bottom: 19px; }
     .df-status { font-size: 0.6875rem; padding-top: 6px; }
     .fi-ta-record .flex.justify-between.text-center.items-center { gap: 14px; }
     .df-reading { font-size: 24px; }
