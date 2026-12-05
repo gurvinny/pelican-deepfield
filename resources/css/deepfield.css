@@ -86,11 +86,11 @@
     --df-sky-major:   rgb(13 19 34 / 0.11);
     --df-sky-star:    40 52 96;
     --df-sky-ring:    var(--primary-700);
-    --df-aurora-1:    22 180 230;   /* cyan */
-    --df-aurora-2:    124 92 230;   /* violet */
-    --df-aurora-3:    20 184 166;   /* teal */
-    --df-aurora-4:    224 82 170;   /* rose */
-    --df-aurora-5:    74 200 120;   /* green */
+    --df-aurora-1:    56 132 255;   /* azure */
+    --df-aurora-2:    146 84 255;   /* violet */
+    --df-aurora-3:    236 72 190;   /* magenta */
+    --df-aurora-4:    255 86 120;   /* rose */
+    --df-aurora-5:    64 224 150;   /* green, one thin ribbon */
     --df-aurora-alpha: 0.1;
 
     /* The console stays an instrument screen in both modes unless the admin
@@ -143,7 +143,7 @@ html.dark {
     --df-sky-major:   rgb(135 160 215 / 0.14);
     --df-sky-star:    226 233 255;
     --df-sky-ring:    var(--primary-400);
-    --df-aurora-alpha: 0.17;
+    --df-aurora-alpha: 0.2;
 }
 
 /* ---- Page + sky ---------------------------------------------- */
@@ -870,6 +870,10 @@ html:not(.dark) .fi-modal-close-overlay {
     background-image: linear-gradient(90deg, transparent, var(--df-mark-c, var(--df-mark)) 30%, var(--df-mark-c, var(--df-mark)) 70%, transparent);
     opacity: 0.9;
 }
+/* Offline is the common resting state, so its red line stays quiet. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-danger) > .fi-color {
+    opacity: 0.45;
+}
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 {
     position: relative;
     min-height: 100%;
@@ -880,7 +884,6 @@ html:not(.dark) .fi-modal-close-overlay {
     color: var(--df-ink);
     border: 1px solid var(--df-glass-edge);
     border-radius: var(--df-radius-lg);
-    transition: border-color 200ms var(--df-ease), transform 200ms var(--df-ease), box-shadow 200ms var(--df-ease);
 }
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color-danger) > .flex-1,
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color-gray) > .flex-1 {
@@ -888,13 +891,52 @@ html:not(.dark) .fi-modal-close-overlay {
         radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--df-mark-c, var(--df-mark)) 5%, transparent), transparent 55%),
         var(--df-glass);
 }
+/* Hover: no border highlight. The pane lifts on a soft spring, settles into
+   a deeper shadow, and the glass reflects a light under the pointer. */
+/* The whole card lifts, so the state line and corner marks ride with the pane. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) {
+    transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 {
+    transition: box-shadow 380ms var(--df-ease);
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover {
+    transform: translateY(-4px) scale(1.008);
+}
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 {
-    border-color: color-mix(in oklab, var(--df-mark-c, var(--df-mark)) 45%, var(--df-line-strong));
-    transform: translateY(-2px);
-    box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.55);
+    box-shadow: 0 26px 48px -26px rgb(0 0 0 / 0.7), 0 6px 14px -8px rgb(0 0 0 / 0.35);
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color):active {
+    transform: translateY(-1px) scale(0.996);
+    transition-duration: 120ms;
 }
 html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1 {
-    box-shadow: 0 14px 32px -20px rgb(13 19 34 / 0.3);
+    box-shadow: 0 22px 40px -24px rgb(13 19 34 / 0.38), 0 6px 12px -8px rgb(13 19 34 / 0.18);
+}
+/* Reflection: a soft light on the glass that follows the pointer.
+   deepfield.js writes the pointer's position into --df-mx / --df-my. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+        radial-gradient(220px circle at var(--df-mx, 50%) var(--df-my, 0%), rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.04) 45%, transparent 70%),
+        radial-gradient(520px circle at var(--df-mx, 50%) var(--df-my, 0%), rgb(160 190 255 / 0.05), transparent 70%);
+    opacity: 0;
+    transition: opacity 300ms var(--df-ease);
+}
+html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1::after {
+    background:
+        radial-gradient(220px circle at var(--df-mx, 50%) var(--df-my, 0%), rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.2) 45%, transparent 70%);
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > .flex-1::after {
+    opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1::after { transition: none; }
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color):is(:hover, :active) { transform: none; }
 }
 /* The server's picture (its own icon, else its egg's), imprinted in the
    glass on the right, behind the gauges: greyed, etched with a one-pixel
@@ -1194,8 +1236,10 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > 
     .fi-console-page .fi-page-content:has(> #df-telemetry) {
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-rows: auto 1fr;
         gap: var(--df-gap);
         align-items: start;
+        min-height: var(--df-deck-fill, auto);
     }
     .fi-console-page .fi-page-content:has(> #df-telemetry) > * {
         grid-column: 1 / -1;
@@ -1209,6 +1253,15 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > 
     .fi-console-page .fi-page-content > #df-telemetry {
         grid-column: 9 / span 4;
         grid-row: 2;
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+    }
+    /* The canvas takes the pane's spare height; deepfield.js reads it back. */
+    .fi-console-page .fi-page-content > #df-telemetry .df-tele-canvas {
+        flex: 1 1 0;
+        min-height: 260px;
+        contain: size;
     }
     .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :has(.console-wrapper) {
         grid-column: 1 / span 8;
@@ -1224,16 +1277,26 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color):hover > 
     .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-chart, :has(.fi-wi-chart)) {
         grid-column: auto / span 3;
     }
+    /* Every wrapper between the widget and the console passes the height on. */
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :has(.console-wrapper) :has(.console-wrapper) {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+    }
     /* Console fills the deck's height; the right column sets it. */
     .fi-console-page .fi-page-content:has(> #df-telemetry) .console-wrapper {
         flex: 1;
         display: flex;
         flex-direction: column;
     }
+    /* Size containment: xterm's rows and the canvas's backing store must not
+       feed their current height back into the grid, or the deck could only
+       grow (a window made smaller would keep the larger size). */
     .fi-console-page .fi-page-content:has(> #df-telemetry) #terminal {
         flex: 1 1 0;
         height: auto;
         min-height: 360px;
+        contain: size;
     }
 
     /* Telemetry: its own pane, the same shape as the readouts under it. */
