@@ -5,7 +5,7 @@
 /* ---- Fonts (self-hosted, OFL) --------------------------------- */
 @font-face {
     font-family: 'Space Grotesk';
-    src: url('fonts/SpaceGrotesk-Variable.woff2') format('woff2-variations');
+    src: url('../../fonts/SpaceGrotesk-Variable.woff2') format('woff2-variations');
     font-weight: 300 700;
     font-style: normal;
     font-display: swap;
@@ -13,7 +13,7 @@
 
 @font-face {
     font-family: 'JetBrains Mono';
-    src: url('fonts/JetBrainsMono-Variable.woff2') format('woff2-variations');
+    src: url('../../fonts/JetBrainsMono-Variable.woff2') format('woff2-variations');
     font-weight: 100 800;
     font-style: normal;
     font-display: swap;
@@ -21,7 +21,7 @@
 
 @font-face {
     font-family: 'Orbitron';
-    src: url('fonts/Orbitron-Variable.woff2') format('woff2-variations');
+    src: url('../../fonts/Orbitron-Variable.woff2') format('woff2-variations');
     font-weight: 400 900;
     font-style: normal;
     font-display: swap;
@@ -1633,9 +1633,9 @@ body[data-df-auth="1"] .fi-simple-heading {
  * Button loading — cyan orbit ring
  * ============================================================= */
 
-.fi-btn[wire\\:loading],
+.fi-btn[wire\:loading],
 .fi-btn.fi-btn-loading,
-button[wire\\:loading] {
+button[wire\:loading] {
     position: relative;
     color: transparent !important;
     pointer-events: none;
@@ -1643,9 +1643,9 @@ button[wire\\:loading] {
     background-color: rgb(var(--df-rgb-deep) / 0.85) !important;
 }
 
-.fi-btn[wire\\:loading]::after,
+.fi-btn[wire\:loading]::after,
 .fi-btn.fi-btn-loading::after,
-button[wire\\:loading]::after {
+button[wire\:loading]::after {
     content: '';
     position: absolute;
     inset: 0;

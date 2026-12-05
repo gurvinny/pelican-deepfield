@@ -18,17 +18,19 @@ esac
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-# Everything the plugin needs at runtime, plus licensing.
+# Everything the plugin needs at runtime, plus licensing. resources/ holds the
+# Vite entries the panel compiles on install (since rc.3 themes are built, not
+# copied); fonts/ is referenced from the stylesheet and bundled by that build.
 PAYLOAD=(
     plugin.json
     update.json
     LICENSE
     README.md
+    NOTICE
     config
-    css
     fonts
-    js
     lang
+    resources
     src
 )
 
