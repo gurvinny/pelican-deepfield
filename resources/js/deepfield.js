@@ -15,6 +15,7 @@ import {
     FIRST_METEOR_MS, nextMeteorDelay, makeMeteor, meteorAt,
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
+import { bucketOf, stateFromIcon, powerFor, readGauge, tallyFleet } from './lib/fleet.js';
 import { parseReading, level, pushSample, approach, GAUGE_START, gaugeAngle, streamPoints } from './lib/telemetry.js';
 
 const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
@@ -202,33 +203,51 @@ new MutationObserver(() => {
  * Pelican re-renders a card every 15s and Livewire's morph drops what this
  * added, so decoration is idempotent and re-runs on every change. */
 const CARD_SEL = '.fi-ta-record .relative.cursor-pointer';
-const fleetState = { data: null, pending: new Map(), observer: null, frame: 0 };
+const fleetState = { data: null, pending: new Map(), observer: null, frame: 0, shown: new Set(), lastState: new Map() };
 
-/* Pelican's status icon (Tabler) and colour give the exact state live. */
-const ICON_STATES = {
-    'heartbeat': () => 'running',
-    'heart-up': (c) => (c === 'primary' ? 'restoring_backup' : 'starting'),
-    'heart-plus': () => 'created',
-    'heart-bolt': (c) => (c === 'primary' ? 'installing' : 'restarting'),
-    'heart-exclamation': () => 'exited',
-    'heart-pause': () => 'paused',
-    'heart-x': () => 'offline',
-    'heart-down': () => 'removing',
-    'heart-search': () => 'missing',
-    'heart-minus': () => 'stopping',
-    'heart-cancel': () => 'suspended',
-};
-const BUCKETS = {
-    running: 'online',
-    starting: 'busy', stopping: 'busy', restarting: 'busy', removing: 'busy', paused: 'busy', installing: 'busy', restoring_backup: 'busy',
-    offline: 'offline', exited: 'offline', dead: 'offline', created: 'offline',
-    suspended: 'unavailable', install_failed: 'unavailable', reinstall_failed: 'unavailable', missing: 'unavailable',
-    unknown: 'unknown',
-};
-const bucketOf = (state) => BUCKETS[state] || 'busy';
-const STARTABLE = new Set(['offline', 'exited', 'dead', 'created']);
-// heart-x covers offline, dead and both install failures: the map tells them apart.
-const HEART_X = new Set(['offline', 'dead', 'install_failed', 'reinstall_failed']);
+/* Entrance: a card stays transparent (CSS) until it is dressed, then rises
+   into place, a few at a time. Once per server per visit, so Pelican's 15s
+   re-render never replays it; a new page of results or another tab does.
+   Reduced motion: a short fade, no travel, no stagger. Motion off: none. */
+const ENTER_MS = 420;
+const ENTER_STEP_MS = 45;
+const ENTER_MAX_DELAY_MS = 360;
+function enter(card, i) {
+    if (typeof card.animate !== 'function') return;
+    // data-df-motion is 0 for the OS setting and for the theme's own switch alike.
+    const reduced = document.body.getAttribute('data-df-motion') === '0'
+        || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const frames = reduced
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ opacity: 0, transform: 'translateY(10px) scale(0.99)' }, { opacity: 1, transform: 'none' }];
+    card.animate(frames, {
+        duration: reduced ? 160 : ENTER_MS,
+        delay: reduced ? 0 : Math.min(i * ENTER_STEP_MS, ENTER_MAX_DELAY_MS),
+        easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+        fill: 'backwards',
+    });
+}
+document.addEventListener('livewire:navigating', () => {
+    fleetState.shown.clear();
+    fleetState.lastState.clear();
+});
+
+/* State change on a card: one soft ring from the status dot, and the new
+   power button settles in. Web Animations, so a re-render cannot replay them. */
+const moving = () => document.body.getAttribute('data-df-motion') !== '0'
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ping(dot) {
+    if (!dot || !moving() || typeof dot.animate !== 'function') return;
+    dot.animate([
+        { boxShadow: '0 0 0 0 color-mix(in oklab, currentColor 55%, transparent)', transform: 'scale(1.35)' },
+        { boxShadow: '0 0 0 9px color-mix(in oklab, currentColor 0%, transparent)', transform: 'scale(1)' },
+    ], { duration: 900, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+}
+function settle(btn) {
+    if (!btn || !moving() || typeof btn.animate !== 'function') return;
+    btn.animate([{ opacity: 0.4, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 320, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+}
 
 const ICONS = {
     cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/>',
@@ -240,7 +259,6 @@ const ICONS = {
 };
 const svg = (key, cls) => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>`;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const numberFmt = () => new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 });
 
 function readFleetData() {
     const el = document.getElementById('df-fleet-data');
@@ -261,11 +279,8 @@ const consoleUrl = (card) => card.getAttribute('x-on:click')?.match(/(https?:\/\
 function liveState(card, entry) {
     const btn = card.querySelector(':scope > .flex-1 .fi-icon-btn');
     const icon = [...(btn?.querySelector('svg')?.classList || [])].find((c) => c.startsWith('icon-tabler-'))?.slice(12);
-    if (!icon || !ICON_STATES[icon]) return null;
-    const colour = [...btn.classList].find((c) => /^fi-color-[a-z]+$/.test(c))?.slice(9);
-    const state = ICON_STATES[icon](colour);
-    if (state === 'offline' && entry && HEART_X.has(entry.state)) return entry.state;
-    return state;
+    const colour = [...(btn?.classList || [])].find((c) => /^fi-color-[a-z]+$/.test(c))?.slice(9);
+    return stateFromIcon(icon, colour, entry?.state);
 }
 
 function liveLabel(card, state, labels) {
@@ -285,32 +300,19 @@ function activeGroup() {
     return tab === 'other' || tab === 'all' ? tab : (document.querySelector('.fi-page .fi-tabs') ? 'my' : 'all');
 }
 
-/* One gauge: Pelican's progressbar plus its "used / limit" label. */
-function readGauge(bar) {
-    const label = bar.getAttribute('aria-label') || '';
-    const [usedText = '', limitText = ''] = label.split(/\s+\/\s+/);
-    const now = parseFloat(bar.getAttribute('aria-valuenow'));
-    const max = parseFloat(bar.getAttribute('aria-valuemax'));
-    const unlimited = /∞/.test(limitText) || limitText.trim() === '';
-    const ratio = !unlimited && max > 0 && Number.isFinite(now) ? Math.max(0, now) / max : null;
-    const m = usedText.trim().match(/^([-+]?[\d.,\s]*\d)\s*(.*)$/);
-    return {
-        value: m ? m[1] : usedText.trim(),
-        unit: m ? m[2] : '',
-        capacity: unlimited ? null : limitText.trim(),
-        ratio,
-        tone: ratio == null ? 'normal' : ratio >= 0.9 ? 'critical' : ratio >= 0.75 ? 'warning' : 'normal',
-    };
-}
-
 function dressGauges(card, labels) {
-    const fmt = numberFmt();
+    const locale = document.documentElement.lang || undefined;
     const names = [['cpu', labels.cpu], ['memory', labels.memory], ['disk', labels.disk]];
     const bars = card.querySelectorAll(':scope > .flex-1 [role="progressbar"]');
     bars.forEach((bar, i) => {
         const [key, name] = names[i] || names[2];
-        const g = readGauge(bar);
-        const pct = g.ratio == null ? '—' : `${fmt.format(g.ratio * 100)}%`;
+        const g = readGauge({
+            label: bar.getAttribute('aria-label'),
+            now: bar.getAttribute('aria-valuenow'),
+            max: bar.getAttribute('aria-valuemax'),
+            locale,
+        });
+        const pct = g.percentText;
         const head = `<span class="df-meter-name">${svg(key, 'df-meter-icon')}${esc(name)}</span><span class="df-meter-pct" title="${esc(labels.share)}">${esc(pct)}</span>`;
         const value = `<span class="df-reading">${esc(g.value)}</span><span class="df-reading-unit">${esc(g.unit)}</span>`;
         const cap = `${esc(labels.of)} <strong>${esc(g.capacity ?? labels.unlimited)}</strong>`;
@@ -326,15 +328,6 @@ function dressGauges(card, labels) {
     });
 }
 
-/* Which power control a card offers, if any. */
-function powerFor(entry, state, pendingAt) {
-    if (!entry || entry.conflict || !(entry.start || entry.stop)) return null;
-    if (pendingAt) return { action: null, busy: true };
-    if (state === 'running') return entry.stop ? { action: 'stop' } : null;
-    if (STARTABLE.has(state)) return entry.start ? { action: 'start' } : null;
-    return { action: null, busy: false };
-}
-
 function dressCard(card, data) {
     const pane = card.querySelector(':scope > .flex-1');
     if (!pane || !pane.querySelector('[role="progressbar"]')) return null; // lazy placeholder
@@ -343,6 +336,10 @@ function dressCard(card, data) {
     const labels = data?.labels || {};
     const state = liveState(card, entry) || entry?.state || 'unknown';
     const bucket = bucketOf(state);
+    // Morph drops data-df-state, so the last state seen lives here, by server.
+    const before = key ? fleetState.lastState.get(key) : undefined;
+    if (key) fleetState.lastState.set(key, state);
+    const changed = before !== undefined && before !== state;
     card.dataset.dfState = state;
     card.dataset.dfBucket = bucket;
 
@@ -350,6 +347,7 @@ function dressCard(card, data) {
     const pending = key ? fleetState.pending.get(key) : null;
     if (pending && (pending.from !== state || Date.now() - pending.at > 15000)) fleetState.pending.delete(key);
     const pendingAt = key && fleetState.pending.has(key);
+    const pendingAction = key ? fleetState.pending.get(key)?.action : null;
 
     // Head: egg and address under the name, the state on the right.
     const head = pane.querySelector(':scope > .flex.items-center:not(.justify-between)');
@@ -377,7 +375,8 @@ function dressCard(card, data) {
     if (power) {
         const action = power.action;
         const text = power.busy ? labels.sending : action ? labels[action] : liveLabel(card, state, labels);
-        powerHtml = `<button type="button" class="df-act df-act-power" data-df-power="${action || ''}"${action ? '' : ' disabled'}${power.busy ? ' aria-busy="true"' : ''}>${svg(action === 'stop' || state === 'stopping' ? 'stop' : 'start', 'df-act-icon')}<span>${esc(text)}</span></button>`;
+        const sending = power.busy ? ` aria-busy="true" data-df-sending="${esc(pendingAction || '')}"` : '';
+        powerHtml = `<button type="button" class="df-act df-act-power" data-df-power="${action || ''}"${action ? '' : ' disabled'}${sending}>${svg((action || pendingAction) === 'stop' || state === 'stopping' ? 'stop' : 'start', 'df-act-icon')}<span>${esc(text)}</span></button>`;
     }
     const consoleHtml = url ? `<a class="df-act df-act-console" href="${esc(url)}" wire:navigate>${svg('console', 'df-act-icon')}<span>${esc(labels.console || 'Console')}</span></a>` : '';
     const sig = consoleHtml + powerHtml;
@@ -385,30 +384,14 @@ function dressCard(card, data) {
         pane.__dfActSig = sig;
         pane.querySelector(':scope > .df-actions')?.remove();
         pane.insertAdjacentHTML('beforeend', `<div class="df-actions" data-df-key="${esc(key || '')}">${sig}</div>`);
+        if (changed) settle(pane.querySelector(':scope > .df-actions .df-act-power'));
     }
+    if (changed) ping(pane.querySelector('.df-status-dot'));
     return key ? { key, bucket } : null;
 }
 
 function countFleet(el, data, live) {
-    const group = activeGroup();
-    const tally = { total: 0, online: 0, busy: 0, offline: 0, unavailable: 0 };
-    const servers = data?.servers || {};
-    const keys = Object.keys(servers);
-    if (keys.length) {
-        for (const key of keys) {
-            const s = servers[key];
-            if (group === 'my' && !s.mine) continue;
-            if (group === 'other' && s.mine) continue;
-            tally.total++;
-            const b = live.get(key) || s.bucket;
-            if (b in tally) tally[b]++;
-        }
-    } else {
-        for (const b of live.values()) {
-            tally.total++;
-            if (b in tally) tally[b]++;
-        }
-    }
+    const tally = tallyFleet(data?.servers, activeGroup(), live);
     // The lede stays; the strip goes when the group is empty.
     el.hidden = false;
     el.querySelector('.df-fleet-strip')?.toggleAttribute('hidden', tally.total === 0);
@@ -428,12 +411,31 @@ function serverList() {
     }
     const run = () => {
         const live = new Map();
+        let fresh = 0;
         document.querySelectorAll(CARD_SEL).forEach((card) => {
             if (!card.querySelector(':scope > .fi-color')) return;
+            // A lazy placeholder (not scrolled to yet) carries zero readings:
+            // leave it undressed and hidden until Livewire loads the real card.
+            const lazy = !!card.closest('[x-intersect*="__lazyLoad"]');
+            card.toggleAttribute('data-df-lazy', lazy);
+            if (lazy) return;
             const r = dressCard(card, fleetState.data);
-            if (r) live.set(r.key, r.bucket);
+            if (!r) return;
+            live.set(r.key, r.bucket);
+            if (!fleetState.shown.has(r.key)) {
+                fleetState.shown.add(r.key);
+                enter(card, fresh++);
+            }
         });
         countFleet(el, fleetState.data, live);
+        // Lazy placeholders reserve a real card's height (--df-card-h).
+        if (document.querySelector(`${CARD_SEL}[data-df-lazy]`)) {
+            const real = document.querySelector(`${CARD_SEL}[data-df-state]:not([data-df-lazy])`);
+            const h = real ? `${real.offsetHeight}px` : '';
+            // On <html>, which Livewire never morphs.
+            const root = document.documentElement.style;
+            if (h && root.getPropertyValue('--df-card-h') !== h) root.setProperty('--df-card-h', h);
+        }
     };
     run();
     fleetState.observer?.disconnect();
@@ -485,7 +487,7 @@ async function sendPower(btn) {
         if (!(await confirmStop(name, data.labels || {}))) return;
     }
     hookPowerReplies();
-    fleetState.pending.set(key, { at: Date.now(), from: card.dataset.dfState });
+    fleetState.pending.set(key, { at: Date.now(), from: card.dataset.dfState, action });
     serverList();
     window.Livewire.dispatch('powerAction', { server: entry.id, action });
     // A failed send leaves the state unchanged: let the button come back.

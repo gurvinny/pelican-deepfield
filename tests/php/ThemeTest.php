@@ -145,8 +145,27 @@ final class ThemeTest extends TestCase
         foreach (['total', 'online', 'busy', 'offline', 'unavailable'] as $key) {
             $this->assertStringContainsString('data-df-n="'.$key.'"', $html);
         }
+        // Visible from the first paint at its final size: nothing below it moves
+        // when the script fills the counts in.
+        $this->assertStringContainsString('<div id="df-fleet" class="df-fleet" wire:ignore>', $html);
+        $this->assertSame(5, substr_count($html, '>–</b>'));
         // The unavailable cell only shows when something is unavailable.
         $this->assertMatchesRegularExpression('#data-df-cell="unavailable" hidden#', $html);
+    }
+
+    public function test_fleet_frame_shows_the_unavailable_cell_when_a_server_needs_it(): void
+    {
+        $this->boot();
+        $plugin = new class extends DeepfieldPlugin
+        {
+            public function fleetData(): array
+            {
+                return ['servers' => ['abc' => ['bucket' => 'unavailable']], 'labels' => []];
+            }
+        };
+        $html = $plugin->renderFleet([DeepfieldPlugin::SERVER_LIST_PAGE]);
+        $this->assertStringContainsString('data-df-cell="unavailable">', $html);
+        $this->assertDoesNotMatchRegularExpression('#data-df-cell="unavailable" hidden#', $html);
     }
 
     public function test_fleet_data_is_valid_json_with_labels_and_no_servers_when_signed_out(): void

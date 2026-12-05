@@ -33,6 +33,25 @@
     font-display: swap;
 }
 
+/* Metric-matched stand-ins, so text keeps its size and line breaks while the
+   real faces load (font-display: swap) instead of reflowing when they land. */
+@font-face {
+    font-family: 'Inter Fallback';
+    src: local('Arial'), local('Helvetica Neue'), local('Helvetica'), local('Liberation Sans');
+    size-adjust: 107.1%;
+    ascent-override: 90.4%;
+    descent-override: 22.5%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'IBM Plex Mono Fallback';
+    src: local('Courier New'), local('Liberation Mono'), local('Menlo');
+    size-adjust: 100%;
+    ascent-override: 102.5%;
+    descent-override: 27.5%;
+    line-gap-override: 0%;
+}
+
 /* ---- Tokens ---------------------------------------------------
  * Light is the base, dark overrides. Every colour below is a reference to a
  * Filament scale variable, so a mode or palette change is one place. */
@@ -97,8 +116,8 @@
     --df-radius:      10px;
     --df-radius-sm:   6px;
     --df-radius-lg:   14px;
-    --df-font-ui:     'Inter', ui-sans-serif, system-ui, sans-serif;
-    --df-font-mono:   'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --df-font-ui:     'Inter', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
+    --df-font-mono:   'IBM Plex Mono', 'IBM Plex Mono Fallback', ui-monospace, SFMono-Regular, Menlo, monospace;
     --df-ease:        cubic-bezier(0.2, 0.7, 0.2, 1);
 
     /* Filament reads these for its own font stacks. */
@@ -1024,41 +1043,38 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-
 body[data-df-motion='0'] .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1::after { display: none; }
 body[data-df-motion='0'] .fi-ta-record .relative.cursor-pointer:has(> .fi-color):is(:hover, :active) { transform: none; }
 
-/* The server's picture (its own icon, else its egg's), imprinted in the
-   glass on the right: greyed, etched with a one-pixel light and dark edge,
-   faded on all four sides. Below the content in the card's own stacking
-   context, so it never covers text. Pelican's inline style sizes and
-   places it; these override that. */
+/* The server's picture (its own icon, else its egg's), etched into the glass
+   at top right under the state: in its own colours, with an engraved
+   one-pixel edge (dark above, light below), its lower part fading into the
+   glass where it passes behind the Storage heading. Below the content in
+   the card's own stacking context, so it never covers text. Pelican's
+   inline style sizes and places it; these override that. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
+    --df-pic-box: 104px;                /* picture height */
+    --df-pic-x: 1.5rem;                 /* inset from the right */
+    --df-pic-y: 3.4rem;                 /* top, just under the state */
     inset: 0 0 0 auto !important;
     z-index: -1;
     width: min(55%, 400px);
     max-width: none !important;
     max-height: none !important;
-    background-position: right 1.25rem top 1rem !important;
-    background-size: auto 62% !important;
-    opacity: 0.24 !important;
-    mix-blend-mode: overlay;
-    filter: grayscale(1) blur(1.2px) drop-shadow(0 1px 0 rgb(255 255 255 / 0.22)) drop-shadow(0 -1px 0 rgb(0 0 0 / 0.4));
-    -webkit-mask-image:
-        linear-gradient(to left, transparent 0, #000 14%, #000 34%, transparent 82%),
-        linear-gradient(to bottom, transparent 0, #000 14%, #000 48%, transparent 80%);
-    -webkit-mask-composite: source-in;
-            mask-image:
-        linear-gradient(to left, transparent 0, #000 14%, #000 34%, transparent 82%),
-        linear-gradient(to bottom, transparent 0, #000 14%, #000 48%, transparent 80%);
-            mask-composite: intersect;
+    background-size: auto var(--df-pic-box) !important;
+    background-position: right var(--df-pic-x) top var(--df-pic-y) !important;
+    opacity: 0.6 !important;
+    filter: drop-shadow(0 -1px 0 rgb(0 0 0 / 0.5)) drop-shadow(0 1px 0 rgb(255 255 255 / 0.22));
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(var(--df-pic-y) + var(--df-pic-box) * 0.55), transparent calc(var(--df-pic-y) + var(--df-pic-box) * 1.02));
+            mask-image: linear-gradient(to bottom, #000 0, #000 calc(var(--df-pic-y) + var(--df-pic-box) * 0.55), transparent calc(var(--df-pic-y) + var(--df-pic-box) * 1.02));
     transition: opacity 250ms var(--df-ease);
 }
 html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
-    opacity: 0.12 !important;
-    mix-blend-mode: multiply;
-    filter: grayscale(1) contrast(1.1) drop-shadow(0 1px 0 rgb(255 255 255 / 0.9));
+    opacity: 0.55 !important;
+    filter: drop-shadow(0 -1px 0 rgb(13 19 34 / 0.3)) drop-shadow(0 1px 0 rgb(255 255 255 / 0.95));
 }
 @media (max-width: 639px) {
     .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
-        width: 38%;
-        background-size: auto 46% !important;
+        --df-pic-box: 72px;
+        --df-pic-x: 1rem;
+        --df-pic-y: 3rem;
     }
 }
 
@@ -1119,6 +1135,9 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-
     border-radius: 50%;
     background: var(--df-state);
 }
+/* Suspended / unknown keep the grey mark on the dot and hairline; their words
+   use the text grey, which holds 4.5:1 on glass in both modes. */
+:is([data-df-bucket='unavailable'], [data-df-bucket='unknown']) .df-status { color: var(--df-ink-3); }
 [data-df-bucket='online'] .df-status-dot { animation: df-breathe 3.2s ease-out infinite; }
 @keyframes df-breathe {
     0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--df-ok) 30%, transparent); }
@@ -1330,11 +1349,59 @@ html:not(.dark) .fi-ta-record [role='progressbar'] {
     height: 15px;
     opacity: 0.8;
 }
+/* Disabled reads as quiet, not faded: text grey at full strength (4.5:1 on
+   glass in both modes), no fill, no pointer light. */
 .df-act:disabled {
     cursor: not-allowed;
-    opacity: 0.55;
+    color: var(--df-ink-3);
+    background: transparent;
+    border-style: dashed;
 }
-.df-act[aria-busy='true'] { cursor: progress; }
+/* Press: the key gives a pixel under the finger. */
+.df-act {
+    transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.12s var(--df-ease);
+}
+.df-act:not(:disabled):active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 0.2s, 0.2s, 0.2s, 0.05s;
+}
+.df-act:not(:disabled):active .df-act-icon { opacity: 1; }
+/* Sending: a light runs along the foot of the key until Pelican answers,
+   tinted by the signal (start green, stop amber). */
+.df-act[aria-busy='true'] {
+    cursor: progress;
+    opacity: 1;
+    border-style: solid;
+    --df-send: var(--df-accent);
+}
+.df-act[data-df-sending='start'] { --df-send: var(--df-ok); }
+.df-act[data-df-sending='stop'] { --df-send: var(--df-warn); }
+.df-act[aria-busy='true'] .df-act-icon { color: var(--df-send); opacity: 1; }
+.df-act[aria-busy='true']::after {
+    inset: auto 0 0;
+    height: 2px;
+    border: 0;
+    opacity: 1;
+    -webkit-mask: none;
+            mask: none;
+    background: linear-gradient(90deg, transparent, var(--df-send), transparent) 0 0 / 40% 100% no-repeat;
+    animation: df-send 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes df-send {
+    from { background-position: -70% 0; }
+    to   { background-position: 170% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .df-act:not(:disabled):active { transform: none; }
+    .df-act[aria-busy='true']::after { animation: none; background-size: 100% 100%; opacity: 0.6; }
+}
+body[data-df-motion='0'] .df-act:not(:disabled):active { transform: none; }
+body[data-df-motion='0'] .df-act[aria-busy='true']::after {
+    display: block;
+    animation: none;
+    background-size: 100% 100%;
+    opacity: 0.6;
+}
 .df-act:focus-visible {
     outline: none;
     box-shadow: var(--df-focus);
@@ -1636,11 +1703,19 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
         display: flex;
         flex-direction: column;
     }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-stats-overview, :has(.fi-small-stat-block)) {
+    /* Placed by content once loaded, and by position while still a lazy
+       placeholder (Filament's .fi-loading-section, which is the widget's root): the widget just before the console is the
+       readout panel, empty ones after it are charts. So nothing changes
+       column when Livewire swaps the real widget in. */
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-stats-overview, :has(.fi-small-stat-block), .fi-loading-section:has(+ * .console-wrapper)) {
         grid-column: 9 / span 4;
         grid-row: 1;
     }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-chart, :has(.fi-wi-chart)) {
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > .fi-loading-section:has(+ * .console-wrapper) {
+        min-height: var(--df-readout-h, 15.875rem);
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-chart, :has(.fi-wi-chart)),
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :has(.console-wrapper) ~ .fi-loading-section {
         grid-column: auto / span 3;
     }
     /* Every wrapper between the widget and the console passes the height on. */
@@ -2152,6 +2227,54 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
 * {
     scrollbar-color: var(--df-line-strong) transparent;
 }
+
+/* ---- Load-in ---------------------------------------------------
+ * Filament keeps .fi-main-ctn at opacity 0 until Alpine starts (its stand-in
+ * for x-cloak), then flips it to 1: a calm fade instead of a snap.
+ * Server cards stay transparent until deepfield.js has dressed them (it adds
+ * data-df-state), then rise in; the delayed animation is a safety net that
+ * shows them anyway if the script never runs. */
+.fi-main-ctn {
+    transition: opacity 260ms var(--df-ease);
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color):not([data-df-state], [data-df-lazy]) {
+    opacity: 0;
+    animation: df-failsafe-show 0s 1.5s forwards;
+}
+/* Pelican builds cards outside the viewport lazily: until one is scrolled to
+   it is a placeholder with zero readings. The script marks those; they stay
+   hidden (no failsafe) and rise in when Livewire loads them. */
+.fi-ta-record .relative.cursor-pointer[data-df-lazy] {
+    opacity: 0;
+    min-height: var(--df-card-h, auto); /* a real card's height: no jump when it loads */
+}
+@keyframes df-failsafe-show {
+    to { opacity: 1; }
+}
+/* Stacked (under 1280px): the readouts' placeholder holds their height, so
+   the console below does not move when they load. */
+@media (max-width: 1279px) {
+    .fi-console-page .fi-wi > .fi-loading-section:has(+ * .console-wrapper) { min-height: 8.25rem; }
+}
+@media (max-width: 639px) {
+    .fi-console-page .fi-wi > .fi-loading-section:has(+ * .console-wrapper) { min-height: 11.375rem; }
+}
+
+/* Console widgets load lazily: each fades in where its placeholder held the
+   space, rather than appearing at once. */
+.fi-console-page .fi-page-content > .fi-wi > :not(.fi-loading-section),
+.fi-console-page .fi-page-content > #df-telemetry {
+    animation: df-fade-in 320ms var(--df-ease) both;
+}
+@keyframes df-fade-in {
+    from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fi-main-ctn { transition-duration: 120ms; }
+}
+body[data-df-motion='0'] .fi-console-page .fi-page-content > .fi-wi > *,
+body[data-df-motion='0'] .fi-console-page .fi-page-content > #df-telemetry { animation: none; }
+body[data-df-motion='0'] .fi-main-ctn { transition: none; }
 
 /* ---- Motion ----------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

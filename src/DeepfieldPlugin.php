@@ -266,12 +266,18 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
 
         $t = fn (string $key): string => e(trans('deepfield::strings.'.$key));
 
-        $cell = fn (string $key, string $label, bool $dot = true): string => '<div class="df-fleet-cell" data-df-cell="'.$key.'"'.($key === 'unavailable' ? ' hidden' : '').'>'
+        // Rendered visible, at its final size, so nothing below it moves when
+        // the script fills in the counts. The unavailable cell is there from
+        // the start when any server could need it.
+        $data = $this->fleetData();
+        $anyUnavailable = in_array('unavailable', array_column($data['servers'], 'bucket'), true);
+
+        $cell = fn (string $key, string $label, bool $dot = true): string => '<div class="df-fleet-cell" data-df-cell="'.$key.'"'.($key === 'unavailable' && ! $anyUnavailable ? ' hidden' : '').'>'
             .($dot ? '<i class="df-fleet-dot" aria-hidden="true"></i>' : '')
-            .'<b class="df-fleet-n" data-df-n="'.$key.'">0</b>'
+            .'<b class="df-fleet-n" data-df-n="'.$key.'">–</b>'
             .'<span class="df-fleet-label">'.$label.'</span></div>';
 
-        return '<div id="df-fleet" class="df-fleet" wire:ignore hidden>'
+        return '<div id="df-fleet" class="df-fleet" wire:ignore>'
             .'<p class="df-fleet-lede">'.$t('fleet_lede').'</p>'
             .'<div class="df-fleet-strip" role="group" aria-label="'.$t('fleet_label').'">'
             .$cell('total', $t('fleet_total'), false)
@@ -280,7 +286,7 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             .$cell('offline', $t('fleet_offline'))
             .$cell('unavailable', $t('fleet_unavailable'))
             .'</div>'
-            .'<script type="application/json" id="df-fleet-data">'.self::json($this->fleetData()).'</script>'
+            .'<script type="application/json" id="df-fleet-data">'.self::json($data).'</script>'
             .'</div>';
     }
 
