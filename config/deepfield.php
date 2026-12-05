@@ -14,7 +14,7 @@ return [
     'panel_colors'        => true,                                       // false hands Filament's colour roles to another plugin
     'console_always_dark' => true,                                       // keep the terminal dark while the panel is light
     'star_density'      => 'medium',                                     // off|low|medium|high
-    'nebula_enabled'    => true,
+    'nebula_enabled'    => false,                                      // faint haze over the star chart
     'nebula_hue'        => 'violet',                                     // violet|teal|rose
     'crt_bloom'         => true,
     'reduce_motion'     => false,

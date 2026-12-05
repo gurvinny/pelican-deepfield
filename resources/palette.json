@@ -1,0 +1,27 @@
+{
+    "_comment": "Single source for Deepfield's Filament colour scales. DeepfieldPlugin::getThemeColors() registers these, the stylesheet reads them back as --gray-*/--primary-* variables, and tests/js/contrast.test.mjs checks every text pair Filament draws from them.",
+    "gray": {
+        "50": "#eef1f6", "100": "#e2e7ef", "200": "#cdd6e4", "300": "#aab6ca", "400": "#8794af",
+        "500": "#5d6986", "600": "#434f6a", "700": "#2c3650", "800": "#1a2338", "900": "#0d1322", "950": "#060913"
+    },
+    "primary": {
+        "50": "#ecfbff", "100": "#cdf4ff", "200": "#a1ebff", "300": "#6fe0ff", "400": "#4fd8ff",
+        "500": "#16b4e6", "600": "#0b84b8", "700": "#0b6aa2", "800": "#0d5785", "900": "#11486d", "950": "#0a2d47"
+    },
+    "success": {
+        "50": "#ecfdf5", "100": "#d1fae5", "200": "#a7f3d0", "300": "#6ee7b7", "400": "#4ade80",
+        "500": "#16a36a", "600": "#0b8556", "700": "#096b45", "800": "#075436", "900": "#06452d", "950": "#022c1c"
+    },
+    "warning": {
+        "50": "#fffbeb", "100": "#fef3c7", "200": "#fde68a", "300": "#fcd34d", "400": "#fbbf24",
+        "500": "#e19a0b", "600": "#b87406", "700": "#8a4900", "800": "#733d05", "900": "#62340b", "950": "#3a1a03"
+    },
+    "danger": {
+        "50": "#fff1f1", "100": "#ffe0e0", "200": "#ffc6c6", "300": "#ff9d9d", "400": "#f87171",
+        "500": "#ea4545", "600": "#c92b2b", "700": "#a11f15", "800": "#861b14", "900": "#6f1c17", "950": "#3c0906"
+    },
+    "info": {
+        "50": "#eef6ff", "100": "#d9eaff", "200": "#bcdbff", "300": "#8ec4ff", "400": "#7cb6ff",
+        "500": "#3b86f0", "600": "#2468d6", "700": "#1d53b0", "800": "#1e468e", "900": "#1e3d72", "950": "#152647"
+    }
+}

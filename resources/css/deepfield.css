@@ -1,8 +1,23 @@
 /* =============================================================
- * Deepfield — a deep-cosmic theme for Pelican Panel
+ * Deepfield 2 - Observatory
+ *
+ * The panel as an instrument under a night sky. One bold element, the sky
+ * itself (a celestial coordinate grid with catalogued stars, drawn by
+ * deepfield.js), and everything in front of it kept quiet: near-opaque panes,
+ * hairline borders, registration marks at the corners of each instrument, and
+ * colour reserved for state.
+ *
+ * Built by the panel's Vite on install. Filament's own CSS lives in cascade
+ * layers; this file is unlayered, so it wins on order alone and needs no
+ * !important except where Filament or Pelican set inline styles.
+ *
+ * Colours come from Filament's --gray-* / --primary-* / --success-* ...
+ * variables, which the panel derives from resources/palette.json while
+ * Deepfield is active. With "Apply Deepfield's component colours" off, another
+ * plugin's palette flows through the same variables and this file follows it.
  * ============================================================= */
 
-/* ---- Fonts (self-hosted, OFL) --------------------------------- */
+/* ---- Fonts (self-hosted, OFL; see NOTICE) -------------------- */
 @font-face {
     font-family: 'Space Grotesk';
     src: url('../../fonts/SpaceGrotesk-Variable.woff2') format('woff2-variations');
@@ -10,7 +25,6 @@
     font-style: normal;
     font-display: swap;
 }
-
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('../../fonts/JetBrainsMono-Variable.woff2') format('woff2-variations');
@@ -18,7 +32,6 @@
     font-style: normal;
     font-display: swap;
 }
-
 @font-face {
     font-family: 'Orbitron';
     src: url('../../fonts/Orbitron-Variable.woff2') format('woff2-variations');
@@ -27,1715 +40,691 @@
     font-display: swap;
 }
 
-/* ---- Token layer ---------------------------------------------
- * Deepfield ships two palettes and one set of rules. Every colour below
- * resolves through a --df-rgb-* channel triple, so a mode is a token swap
- * rather than a second copy of the stylesheet.
- *
- *   :root      geometry, then the LIGHT palette (Deepfield at noon)
- *   html.dark  the DARK palette (the original deep-cosmic look)
- *
- * Light is the base because Filament's default is light: if the panel is
- * mid-boot, or the user picked light, or another plugin owns the theme mode,
- * the palette that applies is the one that matches the panel's own chrome.
- * ------------------------------------------------------------- */
+/* ---- Tokens ---------------------------------------------------
+ * Light is the base, dark overrides. Every colour below is a reference to a
+ * Filament scale variable, so a mode or palette change is one place. */
 :root {
-    /* Radii + easing — tighter, universal. Shared by both modes.
-       Every rounded surface (cards, sections, modals, inputs, buttons, terminal)
-       pulls from ONE of these three tokens. Never hardcode radii elsewhere. */
-    --df-radius-sm: 4px;
-    --df-radius-md: 6px;
-    --df-radius-lg: 8px;
-    --df-ease-out:  cubic-bezier(0.16, 1, 0.3, 1);
+    --df-void:        var(--gray-50);
+    --df-surface:     #ffffff;
+    --df-surface-2:   var(--gray-100);
+    --df-inset:       var(--gray-50);
+    --df-line:        var(--gray-200);
+    --df-line-strong: var(--gray-300);
+    --df-ink:         var(--gray-950);
+    --df-ink-2:       var(--gray-600);
+    --df-ink-3:       var(--gray-500);
+    --df-accent:      var(--primary-700);
+    --df-mark:        var(--gray-400);
+    --df-ok:          var(--success-700);
+    --df-warn:        var(--warning-700);
+    --df-bad:         var(--danger-700);
+    --df-shadow:      0 1px 2px rgb(13 19 34 / 0.05), 0 8px 24px -16px rgb(13 19 34 / 0.18);
 
-    /* ---- LIGHT palette: cool observatory white ----------------
-       Near-white with a faint violet cast. The aurora accents are the dark
-       theme's hues walked down in lightness until they clear 4.5:1 on white,
-       so the two modes read as one theme rather than two. */
+    /* Read by deepfield.js for the sky canvas. */
+    --df-sky-grid:    rgb(13 19 34 / 0.06);
+    --df-sky-major:   rgb(13 19 34 / 0.11);
+    --df-sky-star:    40 52 96;
+    --df-sky-ring:    var(--primary-700);
 
-    /* Surfaces, lightest to most recessed */
-    --df-rgb-void:        246 247 252;  /* page backdrop  #f6f7fc */
-    --df-rgb-deep:        255 255 255;  /* sidebar / topbar / modal glass */
-    --df-rgb-card:        255 255 255;
-    --df-rgb-shelf:       238 240 248;
-    --df-rgb-lift:        231 234 246;
-    --df-rgb-abyss:       203 210 230;
+    /* The console stays an instrument screen in both modes unless the admin
+       lets it follow light mode (data-df-console="auto"). */
+    --df-term-bg:     #060913;
+    --df-term-line:   rgb(255 255 255 / 0.07);
+    --df-term-label:  #8794af;
 
-    /* Ink, strongest to faintest */
-    --df-rgb-ink:          20  22  43;  /* #14162b */
-    --df-rgb-ink-soft:     47  51  82;
-    --df-rgb-ink-muted:    91  96 138;  /* #5b608a */
-    --df-rgb-ink-dim:     101 107 145;  /* #656b91 */
+    --df-radius:      6px;
+    --df-radius-sm:   4px;
+    --df-font-ui:     'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --df-font-mono:   'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --df-ease:        cubic-bezier(0.2, 0.7, 0.2, 1);
 
-    /* Accents — deepened cyan / teal / violet */
-    --df-rgb-cyan:         14 116 144;  /* #0e7490 */
-    --df-rgb-teal:         15 118 110;  /* #0f766e */
-    --df-rgb-violet:      109  40 217;  /* #6d28d9 */
-    --df-rgb-violet-deep:  91  33 182;
-    --df-rgb-magenta:     190  24  93;
-    --df-rgb-rose:        225  29  72;
-
-    /* Status — darkened until legible on white. Amber especially: the dark
-       theme's #facc15 is invisible on a light surface. */
-    --df-rgb-running:       4 120  87;  /* #047857 */
-    --df-rgb-starting:    161  82  10;  /* #a1520a */
-    --df-rgb-stopping:    194  65  12;
-    --df-rgb-offline:     200  30  30;  /* #c81e1e */
-
-    /* A "highlight" is a lift away from the surface, so on white it has to be
-       ink rather than white. */
-    --df-rgb-highlight:    20  22  43;
-
-    /* Shadows: slate rather than pure black, and scaled down. A shadow tuned
-       to read against near-black is a bruise on white. */
-    --df-rgb-shadow:       30  41  59;
-    --df-shadow-k:        0.30;
-
-    /* Display face. Orbitron is a dark-mode signature — at light-mode
-       contrast its wide geometric strokes read as shouting, so the UI face
-       carries headings instead. */
-    --df-font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-    --df-display-weight: 700;
-    --df-display-tracking: -0.01em;
-
-    /* Named colours, derived so they follow the palette automatically. */
-    --df-bg-void:      rgb(var(--df-rgb-void));
-    --df-bg-deep:      rgb(var(--df-rgb-deep));
-    --df-bg-shelf:     rgb(var(--df-rgb-shelf));
-    --df-bg-lift:      rgb(var(--df-rgb-lift));
-
-    --df-ink:          rgb(var(--df-rgb-ink));
-    --df-ink-soft:     rgb(var(--df-rgb-ink-soft));
-    --df-ink-muted:    rgb(var(--df-rgb-ink-muted));
-    --df-ink-dim:      rgb(var(--df-rgb-ink-dim));
-
-    --df-violet:       rgb(var(--df-rgb-violet));
-    --df-violet-deep:  rgb(var(--df-rgb-violet-deep));
-    --df-cyan:         rgb(var(--df-rgb-cyan));
-    --df-teal:         rgb(var(--df-rgb-teal));
-    --df-magenta:      rgb(var(--df-rgb-magenta));
-
-    --df-status-running:   rgb(var(--df-rgb-running));
-    --df-status-starting:  rgb(var(--df-rgb-starting));
-    --df-status-stopping:  rgb(var(--df-rgb-stopping));
-    --df-status-offline:   rgb(var(--df-rgb-offline));
-
-    --df-aurora:       linear-gradient(120deg, var(--df-cyan) 0%, var(--df-teal) 50%, var(--df-violet) 100%);
-    --df-aurora-soft:  linear-gradient(120deg, rgb(var(--df-rgb-cyan) / 0.10), rgb(var(--df-rgb-teal) / 0.10), rgb(var(--df-rgb-violet) / 0.12));
-
-    /* Glass — on white the tint is a veil, not a blackout, so alphas are
-       higher and the borders carry the definition instead. */
-    --df-glass-sidebar: rgb(var(--df-rgb-deep) / 0.88);
-    --df-glass-topbar:  rgb(var(--df-rgb-deep) / 0.80);
-    --df-glass-card:    rgb(var(--df-rgb-card) / 0.92);
-    --df-glass-modal:   rgb(var(--df-rgb-deep) / 0.98);
-    --df-glass-border:  rgb(var(--df-rgb-violet) / 0.18);
-    --df-glass-border-strong: rgb(var(--df-rgb-violet) / 0.32);
-
-    /* Glow reads as a smudge on white. Headings drop it entirely; focus keeps
-       a ring because it is an affordance, not decoration. */
-    /* Text on an accent fill. The light aurora is deep enough that its label
-       has to be white, where the dark theme's bright aurora needs near-black. */
-    --df-on-accent:    rgb(var(--df-rgb-deep));
-
-    --df-glow-h1:      none;
-    --df-glow-focus:   0 0 0 2px rgb(var(--df-rgb-cyan) / 0.75);
-    --df-glow-primary: 0 1px 2px rgb(var(--df-rgb-shadow) / calc(0.5 * var(--df-shadow-k)));
-
-    --df-status-running-glow:  0 0 0 1px rgb(var(--df-rgb-running) / 0.35);
-    --df-status-starting-glow: 0 0 0 1px rgb(var(--df-rgb-starting) / 0.35);
-    --df-status-stopping-glow: 0 0 0 1px rgb(var(--df-rgb-stopping) / 0.35);
-    --df-status-offline-glow:  0 0 0 1px rgb(var(--df-rgb-offline) / 0.35);
+    /* Filament reads these for its own font stacks. */
+    --font-family:      var(--df-font-ui);
+    --font-family-mono: var(--df-font-mono);
 }
 
-/* ---- DARK palette: deep cosmic (the original) -----------------
- * The second selector is the console opt-out: a terminal is a dark object,
- * so in light mode the page chrome goes light while the screen itself keeps
- * this palette unless the admin turns that off. Custom properties inherit,
- * so re-declaring the triples on #terminal is enough for every rule below —
- * and it keeps the four xterm palettes, including the 1:1 Minecraft one,
- * valid as shipped.
- * -------------------------------------------------------------- */
-html.dark,
-html:not(.dark) body[data-df-console="dark"] #terminal {
-    --df-rgb-void:          5   6  20;  /* #050614 */
-    --df-rgb-deep:         11  10  30;  /* #0b0a1e */
-    --df-rgb-card:         16  15  36;
-    --df-rgb-shelf:        18  17  42;
-    --df-rgb-lift:         25  24  53;
-    --df-rgb-abyss:         3   4  12;
+html.dark {
+    --df-void:        var(--gray-950);
+    --df-surface:     color-mix(in oklab, var(--gray-900) 94%, transparent);
+    --df-surface-2:   var(--gray-800);
+    --df-inset:       color-mix(in oklab, var(--gray-950) 70%, transparent);
+    --df-line:        var(--gray-800);
+    --df-line-strong: var(--gray-700);
+    --df-ink:         var(--gray-50);
+    --df-ink-2:       var(--gray-300);
+    --df-ink-3:       var(--gray-400);
+    --df-accent:      var(--primary-400);
+    --df-mark:        var(--gray-500);
+    --df-ok:          var(--success-400);
+    --df-warn:        var(--warning-400);
+    --df-bad:         var(--danger-400);
+    --df-shadow:      none;
 
-    --df-rgb-ink:         232 236 255;  /* #e8ecff */
-    --df-rgb-ink-soft:    200 207 240;
-    --df-rgb-ink-muted:   139 144 184;
-    --df-rgb-ink-dim:      91  96 138;
-
-    --df-rgb-cyan:         56 225 255;  /* #38e1ff */
-    --df-rgb-teal:         94 234 212;  /* #5eead4 */
-    --df-rgb-violet:      167 139 250;  /* #a78bfa */
-    --df-rgb-violet-deep: 124  92 240;
-    --df-rgb-magenta:     244 114 182;
-    --df-rgb-rose:        244  63  94;
-
-    --df-rgb-running:      52 211 153;
-    --df-rgb-starting:    250 204  21;
-    --df-rgb-stopping:    251 146  60;
-    --df-rgb-offline:     248 113 113;
-
-    --df-rgb-highlight:   255 255 255;
-
-    --df-rgb-shadow:        0   0   0;
-    --df-shadow-k:        1.00;
-
-    --df-font-display: 'Orbitron', 'Space Grotesk', sans-serif;
-    --df-display-weight: 600;
-    --df-display-tracking: 0.035em;
-
-    --df-aurora-soft:  linear-gradient(120deg, rgb(var(--df-rgb-cyan) / 0.16), rgb(var(--df-rgb-teal) / 0.16), rgb(var(--df-rgb-violet) / 0.20));
-
-    /* Glass — heavy tint to protect readability */
-    --df-glass-sidebar: rgb(var(--df-rgb-deep) / 0.82);
-    --df-glass-topbar:  rgb(var(--df-rgb-deep) / 0.72);
-    --df-glass-card:    rgb(var(--df-rgb-card) / 0.86);
-    --df-glass-modal:   rgb(var(--df-rgb-deep) / 0.96);
-    --df-glass-border:  rgb(var(--df-rgb-violet) / 0.22);
-    --df-glass-border-strong: rgb(var(--df-rgb-violet) / 0.36);
-
-    --df-on-accent:    #060614;
-
-    --df-glow-h1:      0 0 24px rgb(var(--df-rgb-teal) / 0.35), 0 0 48px rgb(var(--df-rgb-violet) / 0.18);
-    --df-glow-focus:   0 0 0 2px rgb(var(--df-rgb-cyan) / 0.55), 0 0 18px rgb(var(--df-rgb-cyan) / 0.35);
-    --df-glow-primary: 0 0 20px rgb(var(--df-rgb-teal) / 0.28), 0 0 40px rgb(var(--df-rgb-violet) / 0.18);
-
-    --df-status-running-glow:  0 0 12px rgb(var(--df-rgb-running) / 0.55);
-    --df-status-starting-glow: 0 0 12px rgb(var(--df-rgb-starting) / 0.55);
-    --df-status-stopping-glow: 0 0 12px rgb(var(--df-rgb-stopping) / 0.55);
-    --df-status-offline-glow:  0 0 12px rgb(var(--df-rgb-offline) / 0.55);
+    --df-sky-grid:    rgb(135 160 215 / 0.075);
+    --df-sky-major:   rgb(135 160 215 / 0.14);
+    --df-sky-star:    226 233 255;
+    --df-sky-ring:    var(--primary-400);
 }
 
-/* ---- Canvas backdrop layers ----------------------------------
-   Put the cosmic background on <html> so <body> can stay transparent
-   and the canvases can layer at z-index 0/1 without covering anything. */
-html { background: var(--df-bg-void) !important; }
-
-/* Light mode keeps the backdrop but inverts the metaphor: a daylight sky
-   rather than deep space. The gradient does the work the void colour does in
-   dark mode; the canvases draw drifting motes and a soft aurora haze over it. */
-html:not(.dark) {
-    background:
-        radial-gradient(120% 85% at 50% -10%, rgb(var(--df-rgb-cyan) / 0.07) 0%, transparent 60%),
-        radial-gradient(90% 70% at 85% 110%, rgb(var(--df-rgb-violet) / 0.07) 0%, transparent 65%),
-        var(--df-bg-void) !important;
-    background-attachment: fixed !important;
+/* ---- Page + sky ---------------------------------------------- */
+html {
+    background: var(--df-void);
+}
+body.fi-body,
+body {
+    background: transparent;
+    color: var(--df-ink);
+    font-family: var(--df-font-ui);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'ss01' 1;
 }
 
 #df-nebula,
 #df-starfield {
-    position: fixed !important;
+    position: fixed;
     inset: 0;
     width: 100vw;
     height: 100vh;
-    pointer-events: none !important;
-    z-index: 0;
+    pointer-events: none;
 }
-
-#df-nebula    { z-index: 0; opacity: 0.55; }
+#df-nebula    { z-index: 0; }
 #df-starfield { z-index: 1; }
+html:not(.dark) #df-starfield { opacity: 0.85; }
 
-/* On white there is far less headroom before the backdrop starts competing
-   with body text, so both layers are pulled back hard. */
-html:not(.dark) #df-nebula    { opacity: 0.30; }
-html:not(.dark) #df-starfield { opacity: 0.55; }
-
-/* Only the primary layout wrappers get lifted — dropdowns / modals /
-   notifications portal directly to <body> and MUST NOT be reparented into
-   this stacking context, or they'll appear below the topbar or become
-   unclickable. */
+/* Everything the panel draws sits above the sky. Floating layers (modals,
+   dropdowns, notifications) keep Filament's own stacking. */
 .fi-layout,
 .fi-simple-layout {
     position: relative;
     z-index: 2;
 }
-
-/* Ensure floating/portaled layers stack correctly — overlay BELOW panel
-   or the overlay traps all clicks and the modal becomes unusable. */
-.fi-topbar          { z-index: 30 !important; position: sticky; }
-.fi-sidebar         { z-index: 40 !important; }
-
-/* Overlay stays click-to-close (Filament default). Keep it visually light
-   and make absolutely sure every panel/dropdown/notification sits ABOVE it
-   with pointer-events on. */
-.fi-modal-close-overlay,
-[class*="modal-close-overlay"],
-.fi-modal-overlay {
-    z-index: 40 !important;
-    pointer-events: auto !important;
-}
-
-/* Modals: hard-boost above overlay. Filament's own CSS does NOT declare
-   `position` on .fi-modal, so we have to. Slide-overs dock to the right
-   edge; centered modals sit in the middle of the viewport. */
-.fi-modal.fi-modal-open {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 9500 !important;
-    display: flex !important;
-    pointer-events: auto !important;
-}
-.fi-modal.fi-modal-open.fi-modal-slide-over {
-    align-items: stretch !important;
-    justify-content: flex-end !important;
-}
-.fi-modal.fi-modal-open.fi-modal-slide-over-from-start {
-    justify-content: flex-start !important;
-}
-.fi-modal.fi-modal-open:not(.fi-modal-slide-over) {
-    align-items: center !important;
-    justify-content: center !important;
-}
-.fi-modal.fi-modal-open .fi-modal-window-ctn {
-    display: contents !important;
-}
-
-/* Slide-over panel: right-docked full-height glass */
-.fi-modal-slide-over .fi-modal-window {
-    max-width: 32rem !important;
-    width: 100% !important;
-    height: 100% !important;
-    max-height: 100vh !important;
-    overflow: auto !important;
-    background: var(--df-glass-modal) !important;
-    border-left: 1px solid var(--df-glass-border-strong) !important;
-    border-radius: 0 !important;
-    box-shadow: -30px 0 80px -20px rgb(var(--df-rgb-shadow) / calc(0.7 * var(--df-shadow-k))) !important;
-}
-
-/* Centered modal window */
-.fi-modal:not(.fi-modal-slide-over) .fi-modal-window {
-    max-width: min(90vw, 42rem) !important;
-    max-height: 88vh !important;
-    overflow: auto !important;
-    background: var(--df-glass-modal) !important;
-    border: 1px solid var(--df-glass-border-strong) !important;
-    border-radius: var(--df-radius-lg) !important;
-    box-shadow: 0 30px 80px -20px rgb(var(--df-rgb-shadow) / calc(0.7 * var(--df-shadow-k))) !important;
-}
-
-.fi-modal-window,
-.fi-modal-content,
-.fi-slide-over,
-.fi-slide-over-window,
-[class*="modal-window"],
-[class*="slide-over"] {
-    z-index: 9500 !important;
-    pointer-events: auto !important;
-}
-
-/* Dropdowns, user menu, floating portals.
-   Only the floating panel is lifted, never .fi-dropdown itself. That class is
-   the wrapper around the trigger button and is always in the DOM, so giving it
-   z-index 9800 floated every row's action button above the modal layer (9500):
-   opening a slide-over or modal on a table left a column of stray ⋮ buttons
-   punched through the panel. Teleported panels stay above the modal so selects
-   inside a modal still open over it. */
-.fi-dropdown-panel,
-.fi-user-menu,
-[x-teleport],
-[data-floating-ui-portal],
-[data-radix-popper-content-wrapper] {
-    z-index: 9800 !important;
-    pointer-events: auto !important;
-}
-
-/* Notifications — Filament v3 uses .fi-no or .fi-notifications wrappers.
-   Cover both plus generic filament-notifications class. */
-.fi-notifications,
-.fi-no,
-.fi-no-notifications,
-.filament-notifications,
-[class*="notifications"] {
-    z-index: 10000 !important;
-    pointer-events: auto !important;
-    position: relative;
-}
-.fi-notifications *,
-.fi-no *,
-.filament-notifications * {
-    pointer-events: auto !important;
-}
-
-/* =============================================================
- * Card grids — Filament schema `.fi-grid` is used for BOTH nested
- * layout wrappers AND server-card grids. Only target the innermost
- * record grid (children of .fi-ta-ctn) to make single cards fill
- * the row instead of shrinking to 320px. Leaves widget grids and
- * outer schema grids alone. */
-.fi-ta-ctn .fi-ta-content-grid,
-.fi-ta-ctn .fi-ta-content-grid.md\:fi-grid-cols {
-    display: grid !important;
-    /* 460px floor, not 340px. A server card carries a title row plus three stat
-       columns, and the widest stat reads like "10.72 GB / 40.96 GB". At 340px
-       auto-fill packed in an extra column and every value wrapped onto two
-       lines. 460px gives 1 column on mobile, 2 on a laptop, 3 on a wide
-       desktop, with the values on one line at each step. */
-    /* auto-fit, not auto-fill: auto-fill reserves empty tracks, so three servers
-       on a wide screen left a dead fourth column and squeezed the cards. auto-fit
-       collapses the empties and lets the real cards share the full width. */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)) !important;
-    gap: 1rem !important;
-}
-
-/* Stat values stay on one line. Width alone covers the common case, but a
-   server with very large figures could still wrap. */
-.fi-ta-ctn .fi-ta-content-grid .fi-ta-text span {
-    white-space: nowrap !important;
-}
-
-/* Egg artwork is an inline-styled absolute fill behind the card contents.
-   Drop it further back so the stat values always read cleanly over it. */
-.fi-ta-ctn .fi-ta-content-grid div[style*="no-repeat"] {
-    opacity: 0.1 !important;
-    z-index: 0 !important;
-}
-.fi-ta-ctn .fi-ta-content-grid .fi-ta-text,
-.fi-ta-ctn .fi-ta-content-grid h2 {
-    position: relative;
-    z-index: 1;
-}
-
-/* Table container should always fill its parent — Filament renders it
-   as display:flex which shrinks to content width in a grid parent. */
-.fi-ta-ctn,
-.fi-ta {
-    width: 100% !important;
-    align-self: stretch !important;
-    justify-self: stretch !important;
-}
-
-/* =============================================================
- * Width safety — never let any theme rule (or an auth-hero rule
- * mis-firing) squeeze the main page column. Force full-width fill
- * on every page container Filament ships. Scoped OFF for real auth. */
-body:not([data-df-auth="1"]) .fi-page,
-body:not([data-df-auth="1"]) .fi-page-content,
-body:not([data-df-auth="1"]) .fi-page-content-ctn,
-body:not([data-df-auth="1"]) .fi-main,
-body:not([data-df-auth="1"]) .fi-main-ctn,
-body:not([data-df-auth="1"]) .fi-layout main,
-body:not([data-df-auth="1"]) .fi-simple-page,
-body:not([data-df-auth="1"]) .fi-simple-main,
-body:not([data-df-auth="1"]) .fi-simple-main-ctn {
-    max-width: none !important;
-    width: 100% !important;
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-}
-
-/* ---- Body / typography reset --------------------------------- */
-html,
-body {
-    background: var(--df-bg-void) !important;
-    color: var(--df-ink);
-    font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    font-feature-settings: 'ss01', 'cv11';
-}
-
-/* Both modes are first-class, so the theme switcher stays visible and stays
-   the user's to operate. Deepfield used to hide it here and pin the stored
-   choice to dark; that is what made the theme switcher and the Theme
-   Customizer plugin look broken. */
-html { color-scheme: light; }
-html.dark { color-scheme: dark; }
-
-/* Sidebar notifications button — Filament's default puts a full-width
-   "Notifications" bar in the sidebar footer, directly above the profile
-   trigger. Alpine x-float opens the user-menu popup above the trigger,
-   and the popup's height inevitably overlaps this bar. Float the button
-   as a small icon-only button in the top-right corner of the sidebar
-   instead. Frees the footer, keeps the badge count visible. */
-/* Sidebar positioning:
-   - Desktop (≥lg 1024px): sticky so it stays visible when content scrolls,
-     and it's a containing block for the floating notifications button.
-   - Narrow (<lg): let Filament's off-canvas behavior take over. Sticky
-     here would still reserve 320px in the flex row and squeeze main
-     content to a sliver. */
-@media (min-width: 1024px) {
-    aside.fi-sidebar,
-    .fi-sidebar {
-        position: sticky !important;
-        top: 0 !important;
-        align-self: flex-start !important;
-        height: 100vh !important;
-        max-height: 100vh !important;
-        /* overflow: visible so dropdown popups (profile menu) rendered
-           inside the sidebar can extend beyond the sidebar's right edge
-           into the main content area. Setting overflow-y auto forced
-           overflow-x auto too, which clipped popups horizontally. */
-        overflow: visible !important;
-    }
-    /* If the nav list itself gets too tall, let IT scroll internally
-       rather than the whole sidebar */
-    .fi-sidebar .fi-sidebar-nav {
-        max-height: calc(100vh - 8rem);
-        overflow-y: auto;
-    }
-}
-/* On narrow viewports, ensure sidebar doesn't occupy layout space when
-   off-canvas — Filament translates it via transform but still counts its
-   width in the flex row. Force flex:0 and 0 width so main takes 100%. */
-@media (max-width: 1023.98px) {
-    aside.fi-sidebar,
-    .fi-sidebar {
-        position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        height: 100vh !important;
-        flex: 0 0 auto !important;
-        width: 320px !important;
-        z-index: 50 !important;
-    }
-    /* Main content reclaims full viewport when sidebar is off-canvas */
-    .fi-main-ctn,
-    .fi-main {
-        margin-left: 0 !important;
-        width: 100% !important;
-    }
-}
-
-/* Sidebar toggle button (hamburger on narrow) — starfield-transparent
-   without chrome is invisible. Give it glass so users can find it. */
-.fi-layout-sidebar-toggle-btn,
-.fi-layout-sidebar-toggle-btn-ctn > button {
-    background: var(--df-glass-card) !important;
-    border: 1px solid var(--df-glass-border-strong) !important;
-    border-radius: var(--df-radius-md) !important;
-    box-shadow: 0 4px 12px rgb(var(--df-rgb-shadow) / calc(0.4 * var(--df-shadow-k))), 0 0 20px rgb(var(--df-rgb-cyan) / 0.12) !important;
-    color: var(--df-ink) !important;
-    z-index: 60 !important;
-    position: fixed !important;
-    top: 14px !important;
-    left: 14px !important;
-    transition: left 260ms var(--df-ease-out), transform 260ms var(--df-ease-out) !important;
-}
-.fi-layout-sidebar-toggle-btn:hover {
-    border-color: rgb(var(--df-rgb-cyan) / 0.55) !important;
-    box-shadow: 0 4px 12px rgb(var(--df-rgb-shadow) / calc(0.4 * var(--df-shadow-k))), 0 0 24px rgb(var(--df-rgb-cyan) / 0.30) !important;
-}
-/* When sidebar is open on narrow, park the toggle JUST OUTSIDE the
-   sidebar's right edge (sidebar is 320px wide) so it doesn't overlap
-   the branding OR the top-right notifications bell. Icon flips to
-   read as a "close" button. */
-@media (max-width: 1023.98px) {
-    body:has(.fi-sidebar.fi-sidebar-open) .fi-layout-sidebar-toggle-btn,
-    body:has(.fi-sidebar.fi-sidebar-open) .fi-layout-sidebar-toggle-btn-ctn > button {
-        left: 328px !important;
-    }
-    body:has(.fi-sidebar.fi-sidebar-open) .fi-layout-sidebar-toggle-btn svg {
-        transform: rotate(180deg);
-        transition: transform 260ms var(--df-ease-out);
-    }
-}
-.fi-sidebar-database-notifications-btn {
-    position: absolute !important;
-    top: 0.75rem !important;
-    right: 0.75rem !important;
-    left: auto !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    padding: 0 !important;
-    border-radius: var(--df-radius-md) !important;
-    background: rgb(var(--df-rgb-deep) / 0.85) !important;
-    border: 1px solid var(--df-glass-border) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    z-index: 60 !important;
-    overflow: visible !important;
-}
-.fi-sidebar-database-notifications-btn > span:not(:has(svg)):not(.fi-badge),
-.fi-sidebar-database-notifications-btn > *:not(svg):not(.fi-badge):not([class*="badge"]) {
-    display: none !important;
-}
-.fi-sidebar-database-notifications-btn svg {
-    width: 18px !important;
-    height: 18px !important;
-}
-.fi-sidebar-database-notifications-btn .fi-badge,
-.fi-sidebar-database-notifications-btn [class*="badge"] {
-    position: absolute !important;
-    top: -6px !important;
-    right: -6px !important;
-    font-size: 0.6rem !important;
-    padding: 1px 5px !important;
-    min-width: 16px !important;
-}
-
-/* When the sidebar is collapsed (no `fi-sidebar-open` class), the floated
-   notif icon collides with Filament's expand-sidebar button in the top-right
-   of the narrow sidebar. Hide notif in that state — hovering the sidebar
-   auto-expands it, which brings the icon back. */
-.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-database-notifications-btn {
-    display: none !important;
-}
-
-/* Kill Filament's default body gradient/tile if any */
-body::before,
-body::after { content: none !important; }
-
-/* Monospace everywhere Filament asks for it */
-code, kbd, samp, pre,
-.fi-code, .fi-badge-code, .fi-fo-code-editor,
-[class*="mono"] {
-    font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace !important;
-    font-feature-settings: 'liga' 0, 'calt' 0;
-}
-
-/* ---- Display headings (H1 only, restrained) ------------------- */
-.fi-header-heading,
-.fi-page-header-heading,
-.fi-simple-header-heading,
-h1.fi-header-heading,
-.fi-modal-heading {
-    font-family: var(--df-font-display);
-    font-weight: var(--df-display-weight);
-    letter-spacing: var(--df-display-tracking);
-    text-shadow: var(--df-glow-h1);
-}
-
-/* ---- Sidebar = primary glass slab ---------------------------- */
-.fi-sidebar,
-aside.fi-sidebar,
-.fi-sidebar-nav {
-    background: var(--df-glass-sidebar) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(1.25);
-    backdrop-filter: blur(24px) saturate(1.25);
-    border-right: 1px solid var(--df-glass-border);
-    box-shadow: 0 0 60px rgb(var(--df-rgb-shadow) / calc(0.35 * var(--df-shadow-k)));
-}
-
-.fi-sidebar-header {
-    background: transparent !important;
-    border-bottom: 1px solid var(--df-glass-border);
-}
-
-.fi-sidebar-nav-groups {
-    padding-block: 0.75rem;
-}
-
-.fi-sidebar-group-label {
-    color: var(--df-ink-muted) !important;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    font-size: 0.68rem;
-    font-weight: 600;
-}
-
-/* Nav item */
-.fi-sidebar-item-button {
-    color: var(--df-ink-soft) !important;
-    border-radius: var(--df-radius-md);
-    transition: background 200ms var(--df-ease-out), color 200ms var(--df-ease-out), box-shadow 200ms var(--df-ease-out);
-    position: relative;
-    overflow: hidden;
-}
-
-.fi-sidebar-item-button:hover {
-    background: rgb(var(--df-rgb-violet) / 0.08) !important;
-    color: var(--df-ink) !important;
-}
-
-/* Active nav item — aurora bar + glow */
-.fi-sidebar-item-active > .fi-sidebar-item-button,
-.fi-sidebar-item-button[aria-current="page"],
-.fi-sidebar-item-button.fi-active {
-    background: var(--df-aurora-soft) !important;
-    color: var(--df-ink) !important;
-    box-shadow: inset 3px 0 0 0 var(--df-cyan), 0 0 24px rgb(var(--df-rgb-cyan) / 0.15);
-}
-
-.fi-sidebar-item-active > .fi-sidebar-item-button::before,
-.fi-sidebar-item-button[aria-current="page"]::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--df-aurora);
-    opacity: 0.08;
-    pointer-events: none;
-}
-
-.fi-sidebar-item-icon,
-.fi-sidebar-item-button svg {
-    color: currentColor;
-}
-
-/* ---- Topbar --------------------------------------------------- */
-.fi-topbar,
-header.fi-topbar {
-    background: var(--df-glass-topbar) !important;
-    -webkit-backdrop-filter: blur(16px) saturate(1.2);
-    backdrop-filter: blur(16px) saturate(1.2);
-    border-bottom: 1px solid var(--df-glass-border);
-}
-
-/* ---- Main content surfaces (semi-glass, readable) ------------ */
-.fi-main,
-main.fi-main {
-    background: transparent !important;
-}
-
-.fi-section,
-.fi-fo-component-ctn,
-.fi-wi-stats-overview-stat,
-.fi-ta-ctn,
-.fi-in-ctn,
-.fi-card,
-[class*="fi-widget"] {
-    background: var(--df-glass-card) !important;
-    border: 1px solid var(--df-glass-border);
-    border-radius: var(--df-radius-lg);
-    box-shadow:
-        0 1px 0 rgb(var(--df-rgb-highlight) / 0.04) inset,
-        0 10px 30px -12px rgb(var(--df-rgb-shadow) / calc(0.55 * var(--df-shadow-k)));
-    /* NOTE: no backdrop-filter here — it creates a new containing block
-       for `position: fixed` descendants, which breaks Alpine floating-ui
-       dropdown positioning (panels attach to the card, not the viewport). */
-}
-
-/* ---- Grid spacing — Filament packs everything with zero gap by default.
-       Restore breathing room across every layout container the panel uses. */
-.fi-page-content,
-.fi-page-content-ctn,
-.fi-main-ctn,
-.fi-wi,
-.fi-widgets,
-.fi-wi-stats-overview,
-.fi-wi-stats-overview-stats-ctn,
-.fi-in,
-.fi-in-ctn,
-.fi-fo-component-ctn,
-.fi-section-content,
-.fi-section-content > .grid,
-.fi-in > .grid,
-.fi-in-ctn > .grid,
-main .grid,
-main .flex.flex-wrap {
-    gap: 1rem !important;
-}
-
-/* Vertical rhythm between adjacent widgets/sections — but NOT the sidebar or topbar */
-.fi-page-content > *:not(.fi-sidebar):not(.fi-topbar):not(:first-child),
-.fi-main-ctn > *:not(.fi-sidebar):not(.fi-topbar):not(:first-child),
-.fi-wi + .fi-wi,
-.fi-section + .fi-section {
-    margin-top: 0.25rem;
-}
-
-/* Sidebar must sit flush to the top edge of the viewport */
-.fi-sidebar {
-    margin: 0 !important;
-    padding-top: 0 !important;
-    top: 0 !important;
-}
-.fi-sidebar-header {
-    margin-top: 0 !important;
-    padding-top: 0.75rem !important;
-}
-
-/* Tighten the gap between topbar and page content across every page */
 .fi-layout,
 .fi-main-ctn,
 .fi-main {
-    padding-top: 0 !important;
-    margin-top: 0 !important;
+    background: transparent;
 }
 
-.fi-page {
-    padding-top: 0.5rem !important;
-    margin-top: 0 !important;
+code, kbd, pre, samp,
+.font-mono {
+    font-family: var(--df-font-mono);
 }
 
-.fi-page-content,
-.fi-page-content-ctn {
-    padding-top: 0 !important;
-    margin-top: 0 !important;
+/* ---- Instrument panes ----------------------------------------
+ * The one surface recipe: near-opaque, one hairline, small radius. Filament
+ * draws its ring as a box-shadow; replaced by the border so it is not doubled. */
+.fi-section:not(.fi-section-not-contained),
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-callout,
+.fi-empty-state:not(.fi-empty-state-not-contained),
+.fi-fieldset:not(.fi-fieldset-not-contained),
+.fi-tabs.fi-contained {
+    background: var(--df-surface);
+    border: 1px solid var(--df-line);
+    border-radius: var(--df-radius);
+    box-shadow: var(--df-shadow);
 }
 
-/* Any first child inside main should sit close to the topbar */
-.fi-main > *:first-child,
-.fi-main-ctn > *:first-child,
-.fi-page > *:first-child,
-.fi-page-content > *:first-child {
-    margin-top: 0 !important;
-}
-
-/* Tighten the page-header banner padding so it doesn't visually double the gap */
-.fi-page-header,
-.fi-header {
-    padding: 0.85rem 1.25rem !important;
-    margin-bottom: 0.5rem !important;
-    margin-top: 0 !important;
-}
-
-/* Server-console page specifically packs a stats widget on top of the console */
-.fi-server-details,
-[class*="server-details"],
-.fi-page.fi-resource-page .fi-page-content {
-    gap: 1rem !important;
-}
-
-/* ---- Button group — Filament intentionally attaches Start|Restart|Stop
-       into one segmented pill; break them into individual glowing pills for our aesthetic. */
-.fi-btn-group,
-.fi-ac-btn-group,
-[class*="btn-group"] {
-    display: inline-flex !important;
-    gap: 0.5rem !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    overflow: visible !important;
-}
-
-.fi-btn-group > .fi-btn,
-.fi-ac-btn-group > .fi-btn,
-[class*="btn-group"] > .fi-btn {
-    border-radius: var(--df-radius-md) !important;
-    border-top-left-radius: var(--df-radius-md) !important;
-    border-top-right-radius: var(--df-radius-md) !important;
-    border-bottom-left-radius: var(--df-radius-md) !important;
-    border-bottom-right-radius: var(--df-radius-md) !important;
-    border-left-width: 1px !important;
-    border-right-width: 1px !important;
-    margin: 0 !important;
-}
-
-.fi-section-header,
-.fi-section-content {
-    background: transparent !important;
-}
-
-/* Tables — flush with card */
-.fi-ta-table {
-    background: transparent !important;
-    color: var(--df-ink-soft);
-}
-
-.fi-ta-header-cell,
-.fi-ta-cell,
-thead.fi-ta-header,
-tr {
-    border-color: var(--df-glass-border) !important;
-}
-
-tbody.fi-ta-body tr:hover {
-    background: rgb(var(--df-rgb-violet) / 0.06) !important;
-}
-
-/* ---- Modals + slide-overs + dropdowns (near opaque) ----------- */
-.fi-modal-window,
-.fi-modal-content,
-.fi-dropdown-panel,
-.fi-slide-over-window {
-    background: var(--df-glass-modal) !important;
-    border: 1px solid var(--df-glass-border-strong);
-    border-radius: var(--df-radius-lg);
-    box-shadow: 0 30px 80px -20px rgb(var(--df-rgb-shadow) / calc(0.7 * var(--df-shadow-k))), 0 0 40px rgb(var(--df-rgb-violet) / 0.12);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
-
-/* Keep the overlay subtle — no heavy backdrop-blur, no near-opaque tint.
-   Heavy overlays make notification / small-modal opens feel like the whole
-   page has crashed. Filament closes on overlay click; we just help it feel light. */
-.fi-modal-close-overlay {
-    background: rgb(var(--df-rgb-abyss) / 0.45) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
-
-/* ---- Inputs ---------------------------------------------------
-   Apply chrome (bg/border/radius) to the WRAPPER so the icon-prefix
-   lives inside the styled box. The input itself stays transparent. */
-.fi-input-wrp,
-.fi-select-input-wrp {
-    background: rgb(var(--df-rgb-void) / 0.6) !important;
-    border: 1px solid var(--df-glass-border) !important;
-    border-radius: var(--df-radius-md) !important;
-    transition: box-shadow 180ms var(--df-ease-out), border-color 180ms var(--df-ease-out);
-    /* Cannot use overflow: hidden — it clips the select's floating options
-       dropdown. Rely on border-radius alone; icon-prefix children inherit
-       the rounded corners visually via the wrapper's background. */
-}
-
-/* Filament also wraps selects in .fi-fo-select — same clipping rule applies */
-.fi-fo-select {
-    overflow: visible !important;
-}
-
-.fi-input,
-.fi-select-input,
-.fi-textarea,
-input.fi-input,
-select.fi-select-input,
-textarea.fi-textarea {
-    background: transparent !important;
-    color: var(--df-ink) !important;
-    border: none !important;
-    box-shadow: none !important;
-    outline: none !important;
-}
-
-/* Standalone textareas / inputs without a wrapper still need chrome */
-textarea.fi-textarea:not(.fi-input-wrp textarea),
-.fi-textarea:not(.fi-input-wrp *) {
-    background: rgb(var(--df-rgb-void) / 0.6) !important;
-    border: 1px solid var(--df-glass-border) !important;
-    border-radius: var(--df-radius-md) !important;
-}
-
-.fi-input::placeholder,
-.fi-textarea::placeholder {
-    color: var(--df-ink-dim) !important;
-}
-
-/* Icon prefix / suffix inside input wrappers */
-.fi-input-wrp-icon,
-.fi-input-wrp-prefix,
-.fi-input-wrp-suffix,
-.fi-input-wrp > svg {
-    background: transparent !important;
-    color: var(--df-ink-muted) !important;
-    border: none !important;
-}
-
-/* Focus state — on the wrapper only */
-.fi-input-wrp:focus-within,
-.fi-select-input-wrp:focus-within {
-    outline: none !important;
-    border-color: var(--df-cyan) !important;
-    box-shadow: var(--df-glow-focus) !important;
-}
-
-.fi-input:focus,
-.fi-select-input:focus,
-.fi-textarea:focus {
-    outline: none !important;
-    box-shadow: none !important;
-}
-
-/* ---- Buttons ------------------------------------------------- */
-.fi-btn {
-    border-radius: var(--df-radius-md);
-    font-weight: 500;
-    transition: transform 160ms var(--df-ease-out), box-shadow 200ms var(--df-ease-out), background 200ms var(--df-ease-out);
-}
-
-.fi-btn:active { transform: translateY(1px); }
-
-/* Primary — aurora gradient fill with glow.
-   Gated on data-df-colors, which mirrors the "Apply Deepfield's component
-   colors" setting. Without the gate this rule's !important won the primary
-   button back even with the setting off, so the toggle appeared to work for
-   nav and icons but not for the most visible control on the page. The button
-   is where an admin looks to confirm their chosen primary took effect, so it
-   has to be released along with Filament's colour roles. */
-body[data-df-colors="1"] .fi-btn-color-primary,
-body[data-df-colors="1"] .fi-btn[class*="primary"] {
-    background: var(--df-aurora) !important;
-    color: var(--df-on-accent) !important;
-    border: none !important;
-    box-shadow: var(--df-glow-primary);
-    font-weight: 600;
-}
-
-body[data-df-colors="1"] .fi-btn-color-primary:hover,
-body[data-df-colors="1"] .fi-btn[class*="primary"]:hover {
-    box-shadow: 0 0 28px rgb(var(--df-rgb-teal) / 0.45), 0 0 56px rgb(var(--df-rgb-violet) / 0.25);
-    filter: brightness(1.06);
-}
-
-/* Deepfield still owns the button's shape and weight in both states — only the
-   colour is handed over. */
-.fi-btn[class*="primary"] {
-    font-weight: 600;
-}
-
-/* Secondary / ghost — glass */
-.fi-btn-color-gray,
-.fi-btn:not([class*="primary"]):not([class*="danger"]):not([class*="warning"]):not([class*="success"]) {
-    background: rgb(var(--df-rgb-violet) / 0.08);
-    color: var(--df-ink-soft);
-    border: 1px solid var(--df-glass-border);
-}
-
-/* Danger / Success / Warning — glow only, in Deepfield's own hues, so these
-   are gated with the rest of the colour roles. */
-body[data-df-colors="1"] .fi-btn-color-danger  { box-shadow: 0 0 18px rgb(var(--df-rgb-rose) / 0.28); }
-body[data-df-colors="1"] .fi-btn-color-success { box-shadow: 0 0 18px rgb(var(--df-rgb-running) / 0.28); }
-body[data-df-colors="1"] .fi-btn-color-warning { box-shadow: 0 0 18px rgb(var(--df-rgb-starting) / 0.28); }
-
-/* ---- Badges (status semantics + glow) ------------------------ */
-.fi-badge {
-    border-radius: 999px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    border: 1px solid transparent;
-}
-
-.fi-badge-color-success,
-.fi-badge[class*="running"],
-[data-status="running"] .fi-badge {
-    background: rgb(var(--df-rgb-running) / 0.12) !important;
-    color: var(--df-status-running) !important;
-    border-color: rgb(var(--df-rgb-running) / 0.36);
-    box-shadow: var(--df-status-running-glow);
-}
-
-.fi-badge-color-warning,
-.fi-badge[class*="starting"],
-[data-status="starting"] .fi-badge {
-    background: rgb(var(--df-rgb-starting) / 0.12) !important;
-    color: var(--df-status-starting) !important;
-    border-color: rgb(var(--df-rgb-starting) / 0.36);
-    box-shadow: var(--df-status-starting-glow);
-}
-
-.fi-badge[class*="stopping"],
-[data-status="stopping"] .fi-badge {
-    background: rgb(var(--df-rgb-stopping) / 0.12) !important;
-    color: var(--df-status-stopping) !important;
-    border-color: rgb(var(--df-rgb-stopping) / 0.36);
-    box-shadow: var(--df-status-stopping-glow);
-}
-
-.fi-badge-color-danger,
-.fi-badge[class*="offline"],
-[data-status="offline"] .fi-badge {
-    background: rgb(var(--df-rgb-offline) / 0.12) !important;
-    color: var(--df-status-offline) !important;
-    border-color: rgb(var(--df-rgb-offline) / 0.36);
-    box-shadow: var(--df-status-offline-glow);
-}
-
-/* ---- Links --------------------------------------------------- */
-a, .fi-link {
-    color: var(--df-cyan);
-    text-decoration: none;
-    transition: color 160ms var(--df-ease-out), text-shadow 160ms var(--df-ease-out);
-}
-a:hover, .fi-link:hover {
-    color: var(--df-teal);
-    text-shadow: 0 0 8px rgb(var(--df-rgb-teal) / 0.4);
-}
-
-/* ---- Scrollbar ----------------------------------------------- */
-* {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(var(--df-rgb-violet) / 0.35) transparent;
-}
-*::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb {
-    background: rgb(var(--df-rgb-violet) / 0.28);
-    border-radius: 999px;
-    border: 2px solid transparent;
-    background-clip: padding-box;
-}
-*::-webkit-scrollbar-thumb:hover { background: rgb(var(--df-rgb-teal) / 0.4); background-clip: padding-box; }
-
-/* =============================================================
- * Server console — terminal-first, with optional CRT bloom
- * ============================================================= */
-
-/* Terminal wrapper — Pelican uses <div id="terminal" wire:ignore>
-   xterm palette is set from JS (Pelican bakes theme into blade); our JS shim
-   overrides it. CSS here handles the wrapper + CRT scanline overlay. */
-#terminal {
-    background: transparent !important;
-    border: 1px solid var(--df-glass-border-strong);
-    border-radius: var(--df-radius-lg);
-    padding: 1.75rem 0.75rem 0.75rem !important;
+/* Registration marks: four L-shaped corner ticks framing each instrument.
+   Structural, not decoration: they mark the panes that hold live readings. */
+.fi-section:not(.fi-section-not-contained),
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
     position: relative;
-    overflow: hidden;
-    box-shadow:
-        0 0 40px rgb(var(--df-rgb-cyan) / 0.10),
-        inset 0 0 80px rgb(var(--df-rgb-deep) / 0.7),
-        0 20px 40px -20px rgb(var(--df-rgb-shadow) / calc(0.6 * var(--df-shadow-k)));
 }
-
-/* Terminal chrome — CRT monitor top bar.
-   The xterm instance is encapsulated (not reachable via Alpine.$data or
-   Livewire component data), so we can't call fitAddon.fit() directly.
-   xterm always renders a screen ~68px taller than its viewport (its
-   internal scrollback rendering), so the excess has to go somewhere.
-
-   That excess used to be absorbed by putting overflow-y:auto on #terminal
-   itself. The side effect: absolutely positioned children of a scroll
-   container scroll with the content, so both pseudo-elements — the chrome
-   bar (::before) and the scanline overlay (::after) — slid out of view as
-   soon as the terminal scrolled at all.
-
-   Keeping #terminal as a fixed frame and letting xterm's own .xterm-viewport
-   do the scrolling (which it already does natively) pins both pseudos and
-   still caps the height. isolation:isolate keeps the overlay compositing
-   against the terminal instead of whatever the page paints behind it. */
-#terminal {
-    padding: 2.25rem 0.85rem 0.85rem !important;
-    max-height: min(70vh, 720px) !important;
-    min-height: 320px !important;
-    overflow: hidden !important;
-    isolation: isolate;
-}
-#terminal .xterm-viewport {
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-}
-#terminal::before {
-    content: '● ● ●         SERVER  CONSOLE';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 34px;
-    display: flex;
-    align-items: center;
-    padding: 0 1.25rem;
-    font-family: var(--df-font-display);
-    font-size: 0.68rem;
-    letter-spacing: 0.42em;
-    color: rgb(var(--df-rgb-teal) / 0.72);
-    background: linear-gradient(180deg, rgb(var(--df-rgb-deep) / 0.94), rgb(var(--df-rgb-deep) / 0.55));
-    border-bottom: 1px solid var(--df-glass-border);
-    border-top-left-radius: var(--df-radius-lg);
-    border-top-right-radius: var(--df-radius-lg);
-    z-index: 5;
-    pointer-events: none;
-}
-
-/* Command input strip — give it breathing room from the terminal above */
-#terminal + *,
-#terminal ~ #send-command,
-#terminal ~ div:has(#send-command),
-form:has(#send-command) {
-    margin-top: 0.75rem !important;
-}
-#send-command,
-input#send-command {
-    padding: 0.75rem 1rem !important;
-    border: 1px solid var(--df-glass-border) !important;
-    border-radius: var(--df-radius-md) !important;
-    font-size: 0.9rem !important;
-    letter-spacing: 0.01em;
-}
-#send-command:focus {
-    border-color: rgb(var(--df-rgb-cyan) / 0.55) !important;
-    box-shadow: var(--df-glow-focus) !important;
-}
-
-/* Ensure xterm's own DOM/canvas layers sit flush and transparent so #terminal bg
-   shows through.
-   .xterm-scrollable-element is deliberately NOT in this list. That element is
-   the one xterm.js paints from its JS theme option, and because the terminal is
-   constructed with allowTransparency the WebGL renderer draws no background of
-   its own — that inline style is the only thing filling the screen. Forcing it
-   transparent here made the light page bleed straight through the console in the
-   default keep-it-dark state. The screen's colour is settled in JS instead, by
-   activeTheme() choosing a dark preset or PAL_LIGHT; leave it to do that. */
-#terminal .xterm,
-#terminal .xterm-viewport,
-#terminal .xterm-screen {
-    background: transparent !important;
-}
-
-/* Command input strip under the terminal — align with our aesthetic */
-#send-command {
-    background: rgb(var(--df-rgb-void) / 0.6) !important;
-    color: var(--df-ink) !important;
-    font-family: 'JetBrains Mono', ui-monospace, monospace !important;
-}
-#send-command::placeholder { color: var(--df-ink-dim) !important; }
-
-/* CRT scanline overlay — sits ABOVE xterm's WebGL canvas layers (z-index 0–4).
-   Driven by body[data-df-scan="off|fine|normal|heavy"], independent of CRT bloom.
-
-   No mix-blend-mode here. `overlay` against a near-black backdrop resolves to
-   2*b*s, which scaled the line color by roughly 0.05 and, stacked on a reduced
-   alpha, drove the rendered contrast to ~1/255 — below the 8-bit quantization
-   floor, so the lines disappeared entirely. Plain alpha compositing is
-   predictable and does not depend on what happens to sit behind the terminal.
-
-   Alpha values sit between the pre-1.1.0 set (0.06/0.13/0.22, which mushed log
-   lines together) and the 1.1.0 set (0.025/0.045/0.09, which was invisible).
-   Density now varies period and line thickness too, so the three steps are
-   actually distinguishable rather than three shades of the same texture. */
-body[data-df-scan="fine"] #terminal::after,
-body[data-df-scan="normal"] #terminal::after,
-body[data-df-scan="heavy"] #terminal::after,
-body[data-df-crt="1"]:not([data-df-scan]) #terminal::after {
+.fi-section:not(.fi-section-not-contained)::after,
+.fi-ta-ctn::after,
+.fi-wi-stats-overview-stat::after,
+.fi-simple-main::after,
+.console-wrapper::after,
+.df-server-card::after {
+    --df-tick: 9px;
     content: '';
     position: absolute;
-    inset: 0;
+    inset: -1px;
     pointer-events: none;
-    z-index: 999;
-    border-radius: var(--df-radius-lg);
+    border-radius: inherit;
+    background:
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    left  / var(--df-tick) 1px,
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    left  / 1px var(--df-tick),
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    right / var(--df-tick) 1px,
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    right / 1px var(--df-tick),
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom left  / var(--df-tick) 1px,
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom left  / 1px var(--df-tick),
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom right / var(--df-tick) 1px,
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom right / 1px var(--df-tick);
+    background-repeat: no-repeat;
 }
 
-body[data-df-scan="fine"] #terminal::after {
-    background: repeating-linear-gradient(to bottom,
-        transparent 0px, transparent 2px,
-        rgb(var(--df-rgb-teal) / 0.07) 2px, rgb(var(--df-rgb-teal) / 0.07) 3px);
-    animation: df-scan-fine 9s linear infinite;
-}
-body[data-df-scan="normal"] #terminal::after,
-body[data-df-crt="1"]:not([data-df-scan]) #terminal::after {
-    background: repeating-linear-gradient(to bottom,
-        transparent 0px, transparent 3px,
-        rgb(var(--df-rgb-teal) / 0.10) 3px, rgb(var(--df-rgb-teal) / 0.10) 5px);
-    animation: df-scan-normal 9s linear infinite;
-}
-body[data-df-scan="heavy"] #terminal::after {
-    background: repeating-linear-gradient(to bottom,
-        transparent 0px, transparent 4px,
-        rgb(var(--df-rgb-teal) / 0.16) 4px, rgb(var(--df-rgb-teal) / 0.16) 7px);
-    animation: df-scan-heavy 9s linear infinite;
-}
-
-/* HiDPI — a 1px CSS line is half a device pixel at 2x and gets averaged away.
-   Nudge alpha up so the effect reads consistently across display densities. */
-@media (min-resolution: 1.5dppx) {
-    body[data-df-scan="fine"] #terminal::after {
-        background: repeating-linear-gradient(to bottom,
-            transparent 0px, transparent 2px,
-            rgb(var(--df-rgb-teal) / 0.10) 2px, rgb(var(--df-rgb-teal) / 0.10) 3px);
-    }
-    body[data-df-scan="normal"] #terminal::after,
-    body[data-df-crt="1"]:not([data-df-scan]) #terminal::after {
-        background: repeating-linear-gradient(to bottom,
-            transparent 0px, transparent 3px,
-            rgb(var(--df-rgb-teal) / 0.14) 3px, rgb(var(--df-rgb-teal) / 0.14) 5px);
-    }
-    body[data-df-scan="heavy"] #terminal::after {
-        background: repeating-linear-gradient(to bottom,
-            transparent 0px, transparent 4px,
-            rgb(var(--df-rgb-teal) / 0.21) 4px, rgb(var(--df-rgb-teal) / 0.21) 7px);
-    }
-}
-
-/* xterm canvases are drawn absolutely; make sure they don't establish a stacking context that traps our overlay */
-#terminal .xterm-viewport,
-#terminal .xterm-screen,
-#terminal .xterm canvas {
-    z-index: auto !important;
-}
-
-/* ---- Terminal bell — aurora border flash ---- */
-@keyframes df-bell-flash {
-    0%   { box-shadow: 0 0 0 0 transparent, inset 0 0 60px rgb(var(--df-rgb-deep) / 0.6); border-color: var(--df-glass-border-strong); }
-    30%  { box-shadow: 0 0 30px 6px rgb(var(--df-rgb-teal) / 0.65), 0 0 60px 12px rgb(var(--df-rgb-violet) / 0.4), inset 0 0 60px rgb(var(--df-rgb-deep) / 0.6); border-color: var(--df-cyan); }
-    100% { box-shadow: 0 0 0 0 transparent, inset 0 0 60px rgb(var(--df-rgb-deep) / 0.6); border-color: var(--df-glass-border-strong); }
-}
-#terminal.df-bell-flash { animation: df-bell-flash 700ms var(--df-ease-out) 1; }
-
-/* ---- Idle border pulse — subtle aurora cycle after 8s of no output ---- */
-@keyframes df-idle-pulse {
-    0%   { border-color: rgb(var(--df-rgb-cyan) / 0.35);  box-shadow: 0 0 20px rgb(var(--df-rgb-cyan) / 0.15), inset 0 0 60px rgb(var(--df-rgb-deep) / 0.6); }
-    33%  { border-color: rgb(var(--df-rgb-teal) / 0.35);  box-shadow: 0 0 20px rgb(var(--df-rgb-teal) / 0.15), inset 0 0 60px rgb(var(--df-rgb-deep) / 0.6); }
-    66%  { border-color: rgb(var(--df-rgb-violet) / 0.35); box-shadow: 0 0 20px rgb(var(--df-rgb-violet) / 0.15), inset 0 0 60px rgb(var(--df-rgb-deep) / 0.6); }
-    100% { border-color: rgb(var(--df-rgb-cyan) / 0.35);  box-shadow: 0 0 20px rgb(var(--df-rgb-cyan) / 0.15), inset 0 0 60px rgb(var(--df-rgb-deep) / 0.6); }
-}
-#terminal.df-idle { animation: df-idle-pulse 6s ease-in-out infinite; }
-
-/* ---- Copy-to-clipboard toast (IP badge) ---- */
-#terminal.df-toast::before {
-    content: attr(data-df-toast) !important;
-    position: absolute !important;
-    top: 0.5rem;
-    right: 0.75rem;
-    padding: 0.35rem 0.75rem;
-    background: var(--df-glass-modal);
-    color: var(--df-teal);
-    border: 1px solid var(--df-glass-border-strong);
-    border-radius: 999px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.75rem;
-    font-weight: 600;
-    z-index: 1000;
-    pointer-events: none;
-    animation: df-toast-in 220ms var(--df-ease-out) both;
-    box-shadow: 0 4px 18px rgb(var(--df-rgb-shadow) / calc(0.5 * var(--df-shadow-k))), 0 0 12px rgb(var(--df-rgb-teal) / 0.3);
-    inset: auto 0.75rem auto auto;
-    background-image: none;
-    mix-blend-mode: normal;
-    border-radius: 999px !important;
-}
-@keyframes df-toast-in {
-    from { opacity: 0; transform: translateY(-6px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ---- xterm hyperlink hover — cyan glow (WebLinksAddon + our IP provider) ---- */
-.xterm .xterm-link-layer canvas { filter: none; }
-.xterm a,
-.xterm-hover-link {
-    color: var(--df-cyan) !important;
-    text-shadow: 0 0 6px rgb(var(--df-rgb-cyan) / 0.6);
-    text-decoration: underline dotted rgb(var(--df-rgb-teal) / 0.7);
-    text-underline-offset: 3px;
-}
-
-/* ---- Log severity gutter (xterm decorations) ---- */
-.xterm-decoration {
-    border-radius: 2px;
-    opacity: 0.85;
-    box-shadow: 0 0 6px currentColor;
-}
-
-/* ---- xterm search bar (SearchBarAddon) ---- */
-.xterm-search-bar,
-.xterm-search-bar__container {
-    background: var(--df-glass-modal) !important;
-    border: 1px solid var(--df-glass-border-strong) !important;
-    border-radius: var(--df-radius-md) !important;
-    box-shadow: 0 8px 30px rgb(var(--df-rgb-shadow) / calc(0.6 * var(--df-shadow-k))), 0 0 20px rgb(var(--df-rgb-cyan) / 0.15);
-    backdrop-filter: blur(10px);
+.fi-section-header-heading,
+.fi-ta-header-heading {
     color: var(--df-ink);
-    font-family: 'JetBrains Mono', monospace !important;
+    font-weight: 600;
 }
-.xterm-search-bar input,
-.xterm-search-bar__input {
-    background: rgb(var(--df-rgb-void) / 0.6) !important;
-    color: var(--df-ink) !important;
-    border: 1px solid var(--df-glass-border) !important;
-    border-radius: var(--df-radius-sm) !important;
-    padding: 0.4rem 0.6rem !important;
-}
-.xterm-search-bar input:focus,
-.xterm-search-bar__input:focus {
-    outline: none !important;
-    border-color: var(--df-cyan) !important;
-    box-shadow: var(--df-glow-focus) !important;
-}
-.xterm-search-bar button,
-.xterm-search-bar__button {
-    background: rgb(var(--df-rgb-violet) / 0.10) !important;
-    color: var(--df-ink-soft) !important;
-    border: 1px solid var(--df-glass-border) !important;
-    border-radius: var(--df-radius-sm) !important;
-}
-.xterm-search-bar button:hover,
-.xterm-search-bar__button:hover {
-    background: var(--df-aurora-soft) !important;
-    color: var(--df-ink) !important;
+.fi-section-header-description,
+.fi-ta-header-description {
+    color: var(--df-ink-3);
 }
 
-/* Travel must be an exact multiple of each gradient's period or the loop snaps.
-   fine 3px x 10, normal 5px x 6, heavy 7px x 4. */
-@keyframes df-scan-fine {
-    from { background-position-y: 0; }
-    to   { background-position-y: 30px; }
+/* ---- Sidebar + topbar ----------------------------------------- */
+.fi-sidebar {
+    background: color-mix(in oklab, var(--df-void) 88%, transparent);
+    border-inline-end: 1px solid var(--df-line);
+    backdrop-filter: blur(6px);
 }
-@keyframes df-scan-normal {
-    from { background-position-y: 0; }
-    to   { background-position-y: 30px; }
-}
-@keyframes df-scan-heavy {
-    from { background-position-y: 0; }
-    to   { background-position-y: 28px; }
-}
-
-/* =============================================================
- * Motion — respect user + system preferences
- * ============================================================= */
-
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.001ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.001ms !important;
-    }
-    #terminal::after { animation: none !important; }
-}
-
-/* =============================================================
- * A11y — focus ring guaranteed
- * ============================================================= */
-
-:focus-visible {
-    outline: 2px solid var(--df-cyan);
-    outline-offset: 2px;
-}
-
-/* =============================================================
- * Auth / login / password-reset hero (Filament .fi-simple-page)
- * ============================================================= */
-
-/* Scope: only on real auth routes (login/register/reset). Filament also uses
-   .fi-simple-page for some wizard flows — we exclude those by requiring the
-   body to have a `fi-panel-auth` class or the URL to be an auth route via
-   an explicit body attribute set from the head-hook JS. */
-/* Auth layout: centered form on cosmic backdrop, with DEEPFIELD wordmark
-   floating above the card. Simpler than 50/50 hero — Filament's nested
-   .fi-simple-* elements resist that approach. */
-body[data-df-auth="1"] .fi-simple-layout {
-    background: transparent !important;
-    min-height: 100vh !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 2rem !important;
-    position: relative;
-}
-
-/* DEEPFIELD wordmark above the card */
-body[data-df-auth="1"] .fi-simple-layout::before {
-    content: 'DEEPFIELD';
-    position: fixed;
-    top: 3rem;
-    left: 50%;
-    transform: translateX(-50%);
-    font-family: var(--df-font-display);
-    font-size: clamp(2rem, 4vw, 3.5rem);
-    font-weight: 700;
-    letter-spacing: 0.28em;
-    color: transparent;
-    background: var(--df-aurora);
-    -webkit-background-clip: text;
-    background-clip: text;
-    text-shadow: 0 0 40px rgb(var(--df-rgb-teal) / 0.35);
-    pointer-events: none;
-    z-index: 10;
-    white-space: nowrap;
-}
-
-/* Blow out every Filament width cap on the auth chain so the layout
-   can breathe. The form card gets its own 26rem cap below. */
-body[data-df-auth="1"] .fi-simple-main-ctn,
-body[data-df-auth="1"] .fi-simple-main,
-body[data-df-auth="1"] .fi-simple-page {
-    max-width: none !important;
-    width: auto !important;
-    background: transparent !important;
-    border: none !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex-direction: column !important;
-}
-
-/* The actual form card — .fi-simple-page-content is the wrapper Filament
-   ships with `flex-direction: row` (why?). Force column so header + form
-   + footer stack vertically. */
-body[data-df-auth="1"] .fi-simple-page > *,
-body[data-df-auth="1"] .fi-simple-page-content {
-    width: 100% !important;
-    max-width: 26rem !important;
-    background: var(--df-glass-card) !important;
-    border: 1px solid var(--df-glass-border-strong) !important;
-    border-radius: var(--df-radius-lg) !important;
-    padding: 2.5rem !important;
-    box-shadow:
-        0 30px 80px -20px rgb(var(--df-rgb-shadow) / calc(0.65 * var(--df-shadow-k))),
-        0 0 40px rgb(var(--df-rgb-teal) / 0.10) !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 1.25rem !important;
-    align-items: stretch !important;
-}
-
-/* Every form-column inside the card fills the width */
-body[data-df-auth="1"] .fi-simple-page-content .fi-grid,
-body[data-df-auth="1"] .fi-simple-page-content .fi-grid-col,
-body[data-df-auth="1"] .fi-simple-page-content > * {
-    width: 100% !important;
-    max-width: none !important;
-    grid-template-columns: 1fr !important;
-}
-
-/* Header (logo + heading) — center and give it space */
-body[data-df-auth="1"] .fi-simple-header {
-    text-align: center !important;
-    align-items: center !important;
-    margin-bottom: 0.5rem !important;
-}
-body[data-df-auth="1"] .fi-logo {
-    justify-content: center !important;
-}
-
-/* Footer under the card */
-body[data-df-auth="1"] .fi-simple-layout footer {
-    max-width: 26rem !important;
-    margin-top: 1rem !important;
-}
-
-body[data-df-auth="1"] .fi-simple-header,
-body[data-df-auth="1"] .fi-simple-heading {
-    font-family: var(--df-font-display) !important;
-    letter-spacing: 0.03em;
-    text-shadow: var(--df-glow-h1);
-    text-align: center;
-    margin-bottom: 1.5rem;
-}
-
-/* =============================================================
- * Defensive: keep all navigation always clickable — nothing our
- * theme adds should sit above tabs, sidebar nav, or topbar links.
- * ============================================================= */
-.fi-tabs,
-.fi-tabs-item,
-.fi-tabs-item a,
-.fi-sidebar-item,
-.fi-sidebar-item a,
+.fi-sidebar-header,
 .fi-topbar,
-.fi-topbar a,
-.fi-topbar button,
-.fi-user-menu,
-.fi-dropdown-panel a,
-.fi-breadcrumbs a {
-    pointer-events: auto !important;
-    position: relative;
-    z-index: 5;
+.fi-topbar-ctn {
+    background: color-mix(in oklab, var(--df-void) 88%, transparent);
+    box-shadow: none;
+}
+.fi-sidebar-header,
+.fi-topbar {
+    border-bottom: 1px solid var(--df-line);
+    backdrop-filter: blur(6px);
+}
+.fi-sidebar-group-label {
+    color: var(--df-ink-3);
+    font-weight: 500;
+}
+.fi-sidebar-item-btn {
+    border-radius: var(--df-radius-sm);
+}
+.fi-sidebar-item-btn:hover,
+.fi-sidebar-item-btn:focus-visible {
+    background: var(--df-surface-2);
+}
+.fi-sidebar-item-label {
+    color: var(--df-ink-2);
+    font-weight: 500;
+}
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: var(--df-surface-2);
+    box-shadow: inset 2px 0 0 var(--df-accent);
+}
+.fi-sidebar-item.fi-active .fi-sidebar-item-label {
+    color: var(--df-ink);
+}
+.fi-sidebar-item.fi-active .fi-icon {
+    color: var(--df-accent);
+}
+.fi-topbar-item-btn.fi-active,
+.fi-topbar-item.fi-active .fi-topbar-item-btn {
+    box-shadow: inset 0 -2px 0 var(--df-accent);
 }
 
-/* Tab bar (Profile → Admin/API/Sessions) — theme + ensure top-layer */
-.fi-tabs {
-    background: transparent !important;
-    border-bottom: 1px solid var(--df-glass-border);
-    padding-bottom: 0;
-    margin-bottom: 1rem;
+/* ---- Headings ------------------------------------------------ */
+.fi-header-heading,
+.fi-simple-header-heading {
+    color: var(--df-ink);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+.fi-header-subheading,
+.fi-simple-header-subheading {
+    color: var(--df-ink-2);
+}
+.fi-breadcrumbs {
+    color: var(--df-ink-3);
+}
+
+/* ---- Tabs ----------------------------------------------------
+ * Contained tabs were stock slate in dark mode (the one surface that did not
+ * pick up the palette); they are a pane now like everything else. */
+.fi-tabs.fi-contained {
+    padding: 4px;
 }
 .fi-tabs-item {
-    color: var(--df-ink-muted) !important;
-    padding: 0.5rem 1rem !important;
-    border-bottom: 2px solid transparent !important;
-    transition: color 180ms var(--df-ease-out), border-color 180ms var(--df-ease-out);
-    background: transparent !important;
+    border-radius: var(--df-radius-sm);
 }
-.fi-tabs-item:hover {
-    color: var(--df-ink) !important;
-    border-bottom-color: var(--df-glass-border-strong) !important;
+.fi-tabs-item-label {
+    color: var(--df-ink-2);
 }
-.fi-tabs-item[aria-selected="true"],
 .fi-tabs-item.fi-active {
-    color: var(--df-cyan) !important;
-    border-bottom-color: var(--df-cyan) !important;
-    text-shadow: 0 0 8px rgb(var(--df-rgb-cyan) / 0.4);
+    background: var(--df-surface-2);
+}
+.fi-tabs-item.fi-active .fi-tabs-item-label,
+.fi-tabs-item.fi-active .fi-icon {
+    color: var(--df-ink);
+}
+.fi-tabs:not(.fi-contained) .fi-tabs-item.fi-active {
+    background: transparent;
+    box-shadow: inset 0 -2px 0 var(--df-accent);
 }
 
-/* =============================================================
- * Profile / user banner — restrained gradient bg + Orbitron name
- * ============================================================= */
-.fi-page-header,
-.fi-header,
-[class*="user-header"],
-[class*="profile-header"] {
-    background: linear-gradient(120deg,
-        rgb(var(--df-rgb-deep) / 0.85),
-        rgb(var(--df-rgb-shelf) / 0.85) 60%,
-        rgb(var(--df-rgb-deep) / 0.85)) !important;
-    border: 1px solid var(--df-glass-border);
-    border-radius: var(--df-radius-lg);
-    padding: 1.25rem 1.5rem !important;
-    position: relative;
-    overflow: hidden;
+/* ---- Buttons --------------------------------------------------
+ * Shape only. Colours stay Filament's, computed for contrast from the
+ * palette: overriding text colours here is what produced a 2.3:1 success
+ * button in 1.3.x. */
+.fi-btn,
+.fi-icon-btn {
+    border-radius: var(--df-radius-sm);
+    font-weight: 600;
+    transition: background-color 150ms var(--df-ease), box-shadow 150ms var(--df-ease), color 150ms var(--df-ease);
+}
+.fi-btn:not(.fi-outlined):not(.fi-color) {
+    background: var(--df-surface);
+    box-shadow: inset 0 0 0 1px var(--df-line-strong);
 }
 
-.fi-page-header::after,
-[class*="user-header"]::after,
-[class*="profile-header"]::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--df-aurora-soft);
-    opacity: 0.35;
-    pointer-events: none;
+/* ---- Badges: catalogue labels --------------------------------- */
+.fi-badge {
+    border-radius: 3px;
+    font-family: var(--df-font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    letter-spacing: 0;
 }
 
-.fi-page-header > *,
-[class*="user-header"] > *,
-[class*="profile-header"] > * {
-    position: relative;
-    z-index: 1;
+/* ---- Inputs --------------------------------------------------- */
+.fi-input-wrp {
+    background: var(--df-inset);
+    border-radius: var(--df-radius-sm);
+    box-shadow: inset 0 0 0 1px var(--df-line-strong);
+}
+.fi-input-wrp:focus-within {
+    box-shadow: inset 0 0 0 1px var(--df-accent), 0 0 0 3px color-mix(in oklab, var(--df-accent) 22%, transparent);
+}
+.fi-input-wrp-prefix,
+.fi-input-wrp-suffix {
+    color: var(--df-ink-3);
+}
+.fi-fo-field-label-content {
+    color: var(--df-ink);
+}
+.fi-checkbox-input {
+    border-radius: 3px;
 }
 
-/* Server-list card customization was reverted per user request —
-   Pelican's default card look is used, only inheriting the theme's
-   global tokens (colors, fonts, focus rings, etc). */
-
-/* =============================================================
- * Loading skeletons — aurora shimmer
- * ============================================================= */
-
-.fi-skeleton,
-[class*="skeleton"],
-[class*="animate-pulse"] > * {
-    background: linear-gradient(
-        90deg,
-        rgb(var(--df-rgb-violet) / 0.08) 0%,
-        rgb(var(--df-rgb-teal) / 0.18) 50%,
-        rgb(var(--df-rgb-violet) / 0.08) 100%
-    ) !important;
-    background-size: 200% 100% !important;
-    animation: df-shimmer 1.8s linear infinite !important;
+/* ---- Floating layers ------------------------------------------ */
+.fi-modal-window,
+.fi-dropdown-panel,
+.fi-no-notification {
+    background: var(--df-surface);
+    border: 1px solid var(--df-line-strong);
+    border-radius: var(--df-radius);
+}
+html.dark .fi-modal-window,
+html.dark .fi-dropdown-panel,
+html.dark .fi-no-notification {
+    background: var(--gray-900);
+    box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.7);
+}
+.fi-modal-window.fi-modal-slide-over {
+    border-radius: 0;
+    border-block: 0;
+    border-inline-end: 0;
+}
+.fi-modal-close-overlay {
+    background: rgb(6 9 19 / 0.55);
+    backdrop-filter: blur(2px);
+}
+html:not(.dark) .fi-modal-close-overlay {
+    background: rgb(13 19 34 / 0.28);
+}
+.fi-dropdown-list-item {
     border-radius: var(--df-radius-sm);
 }
 
-@keyframes df-shimmer {
-    from { background-position: 200% 0; }
-    to   { background-position: -200% 0; }
+/* ---- Tables ---------------------------------------------------- */
+.fi-ta-header-cell {
+    color: var(--df-ink-3);
+    font-weight: 500;
+}
+.fi-ta-row:hover,
+.fi-ta-record:hover {
+    background: color-mix(in oklab, var(--df-surface-2) 55%, transparent);
+}
+/* Long text wraps inside its cell instead of widening the whole table past
+   its container (the plugins table ran 1529px in a 1054px pane). */
+.fi-ta-table td .fi-ta-text,
+.fi-ta-table td .fi-ta-text-item-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.fi-pagination-item-btn,
+.fi-ta-filter-indicators {
+    background: transparent;
 }
 
-/* =============================================================
- * Empty states
- * ============================================================= */
-
-.fi-ta-empty-state,
-.fi-wi-empty,
-[class*="empty-state"] {
-    padding: 3rem 1.5rem !important;
-    text-align: center;
-    background: transparent !important;
-    border: 1px dashed var(--df-glass-border) !important;
-    border-radius: var(--df-radius-lg);
+/* Empty states had a hairline on the content and on the icon; keep one. */
+.fi-empty-state-icon-bg {
+    background: var(--df-surface-2);
+    box-shadow: none;
+    border: 0;
 }
 
-.fi-ta-empty-state-heading,
-[class*="empty-state"] h2,
-[class*="empty-state"] h3 {
-    font-family: var(--df-font-display) !important;
-    letter-spacing: 0.04em;
-    color: var(--df-ink);
-    text-shadow: 0 0 16px rgb(var(--df-rgb-teal) / 0.3);
-    margin-top: 1rem;
+/* ---- Callouts ------------------------------------------------- */
+.fi-callout {
+    border-inline-start: 3px solid var(--df-mark);
 }
+.fi-callout.fi-color-warning { border-inline-start-color: var(--df-warn); }
+.fi-callout.fi-color-danger  { border-inline-start-color: var(--df-bad); }
+.fi-callout.fi-color-success { border-inline-start-color: var(--df-ok); }
+.fi-callout.fi-color-info,
+.fi-callout.fi-color-primary { border-inline-start-color: var(--df-accent); }
+.fi-callout-heading { color: var(--df-ink); }
+.fi-callout-description { color: var(--df-ink-2); }
 
-.fi-ta-empty-state-description,
-[class*="empty-state"] p {
-    color: var(--df-ink-muted) !important;
-    max-width: 32rem;
-    margin: 0.5rem auto 0;
+/* ---- Stats + charts ------------------------------------------- */
+.fi-wi-stats-overview-stat-label { color: var(--df-ink-3); }
+.fi-wi-stats-overview-stat-value {
+    font-family: var(--df-font-mono);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
 }
+/* Filament reads Chart.js colours from these hidden swatches. */
+.fi-wi-chart-grid-color          { color: var(--df-line); }
+.fi-wi-chart-text-color          { color: var(--df-ink-3); }
+.fi-wi-chart-border-color        { color: var(--df-accent); }
+.fi-wi-chart-bg-color            { color: color-mix(in oklab, var(--df-accent) 14%, transparent); }
+.fi-wi-chart-tooltip-bg-color    { color: var(--gray-900); }
+.fi-wi-chart-tooltip-border-color{ color: var(--df-line-strong); }
+.fi-wi-chart-tooltip-text-color  { color: var(--gray-50); }
 
-.fi-ta-empty-state-icon-ctn::before,
-[class*="empty-state"] > svg:first-child {
-    color: var(--df-violet) !important;
-    filter: drop-shadow(0 0 12px rgb(var(--df-rgb-violet) / 0.5));
-}
-
-/* =============================================================
- * Button loading — cyan orbit ring
- * ============================================================= */
-
-.fi-btn[wire\:loading],
-.fi-btn.fi-btn-loading,
-button[wire\:loading] {
+/* ---- Dashboard server cards (Pelican server-entry) -------------
+ * The card is the .relative.cursor-pointer wrapper inside each record; its
+ * first child is Pelican's status strip, carrying .fi-color-<state>. That
+ * class drives the corner marks, so the card's state reads from the frame. */
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) {
     position: relative;
-    color: transparent !important;
-    pointer-events: none;
-    background-image: none !important;
-    background-color: rgb(var(--df-rgb-deep) / 0.85) !important;
+    border-radius: var(--df-radius);
 }
-
-.fi-btn[wire\:loading]::after,
-.fi-btn.fi-btn-loading::after,
-button[wire\:loading]::after {
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color)::after {
+    --df-tick: 9px;
     content: '';
     position: absolute;
     inset: 0;
-    margin: auto;
-    width: 1.1rem;
-    height: 1.1rem;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    border-top-color: var(--df-cyan);
-    border-right-color: var(--df-teal);
-    animation: df-orbit 700ms linear infinite;
-    box-shadow: 0 0 12px rgb(var(--df-rgb-cyan) / 0.55);
+    pointer-events: none;
+    background:
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    left  / var(--df-tick) 1px,
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    left  / 1px var(--df-tick),
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    right / var(--df-tick) 1px,
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) top    right / 1px var(--df-tick),
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom left  / var(--df-tick) 1px,
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom left  / 1px var(--df-tick),
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom right / var(--df-tick) 1px,
+        linear-gradient(var(--df-mark-c, var(--df-mark)) 0 0) bottom right / 1px var(--df-tick);
+    background-repeat: no-repeat;
+}
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-success) { --df-mark-c: var(--df-ok); }
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-warning) { --df-mark-c: var(--df-warn); }
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-danger)  { --df-mark-c: var(--df-bad); }
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color-gray)    { --df-mark-c: var(--df-mark); }
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 {
+    background: var(--df-surface);
+    border: 1px solid var(--df-line);
+    border-radius: var(--df-radius);
 }
 
-@keyframes df-orbit {
-    to { transform: rotate(360deg); }
+/* Resource gauges: square ends, a fine tick scale every tenth. */
+[role='progressbar'] {
+    border-radius: 2px !important; /* Pelican sets rounded-full via a class and height inline */
+    height: 6px !important;
+    background-color: var(--df-surface-2) !important;
+}
+[role='progressbar'] > div {
+    border-radius: 0 !important;
+}
+[role='progressbar']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--df-surface) calc(10% - 1px) 10%);
+}
+[role='progressbar'] + span {
+    font-family: var(--df-font-mono);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
 }
 
-/* Filament's default spinner icon inside buttons — kill it so our ring is the only one */
-.fi-btn .fi-icon-btn-loading-indicator,
-.fi-btn svg.animate-spin { display: none !important; }
-
-/* =============================================================
- * Server power actions — Start / Restart / Stop pills
- * ============================================================= */
-
-/* Target by wire:click OR by tabler icon class inside the button */
-.fi-btn[wire\:click*="power"]:has([class*="player-play"]),
-.fi-btn[wire\:click*="start"],
-.fi-btn:has(.fi-icon[class*="player-play"]),
-.fi-btn:has(svg[class*="player-play"]) {
-    background: linear-gradient(135deg, rgb(var(--df-rgb-running) / 0.32), rgb(var(--df-rgb-running) / 0.12)) !important;
-    color: var(--df-status-running) !important;
-    border: 1px solid rgb(var(--df-rgb-running) / 0.55) !important;
-    box-shadow: 0 0 22px rgb(var(--df-rgb-running) / 0.35), inset 0 0 20px rgb(var(--df-rgb-running) / 0.06) !important;
-    text-shadow: 0 0 8px rgb(var(--df-rgb-running) / 0.55);
-    font-weight: 600;
-    padding: 0.55rem 1.1rem !important;
-    letter-spacing: 0.02em;
+/* The three gauges sat in a flex row that never wrapped and ran off the card
+   at phone width. A three-column grid that can shrink keeps them inside. */
+.fi-ta-record .flex.justify-between.text-center.items-center {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+.fi-ta-record .flex.justify-between.text-center.items-center > .max-w-xs {
+    max-width: none;
+    min-width: 0;
+}
+.fi-ta-record .flex.justify-between.text-center.items-center .fi-ta-text {
+    padding-inline: 0;
 }
 
-.fi-btn[wire\:click*="restart"],
-.fi-btn:has(.fi-icon[class*="refresh"]),
-.fi-btn:has(svg[class*="refresh"]) {
-    background: linear-gradient(135deg, rgb(var(--df-rgb-starting) / 0.32), rgb(var(--df-rgb-starting) / 0.12)) !important;
-    color: var(--df-status-starting) !important;
-    border: 1px solid rgb(var(--df-rgb-starting) / 0.55) !important;
-    box-shadow: 0 0 22px rgb(var(--df-rgb-starting) / 0.35), inset 0 0 20px rgb(var(--df-rgb-starting) / 0.06) !important;
-    text-shadow: 0 0 8px rgb(var(--df-rgb-starting) / 0.55);
-    font-weight: 600;
-    padding: 0.55rem 1.1rem !important;
-    letter-spacing: 0.02em;
+/* ---- Server console -------------------------------------------- */
+.console-wrapper {
+    position: relative;
+    background: var(--df-term-bg);
+    border: 1px solid var(--df-line-strong);
+    border-bottom: 0;
+    border-radius: var(--df-radius) var(--df-radius) 0 0;
+    padding-top: 36px;
+    isolation: isolate;
+}
+/* Instrument title bar. The copy/download tools (rc.4) sit inside it. */
+.console-wrapper::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 36px;
+    border-bottom: 1px solid var(--df-term-line);
+    background:
+        radial-gradient(circle at 16px 50%, var(--df-ok) 0 3px, transparent 3.5px),
+        linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03));
+    border-radius: var(--df-radius) var(--df-radius) 0 0;
+    z-index: 1;
+    pointer-events: none;
+}
+.console-tools {
+    top: 4px;
+    right: 8px;
+    gap: 4px;
+    opacity: 1;
+    z-index: 3;
+}
+.console-tools .fi-icon-btn {
+    width: 28px;
+    height: 28px;
+    color: var(--df-term-label);
+}
+.console-tools .fi-icon-btn:hover,
+.console-tools .fi-icon-btn:focus-visible {
+    color: #e6ebf7;
+    background: rgb(255 255 255 / 0.08);
 }
 
-.fi-btn[wire\:click*="stop"],
-.fi-btn[wire\:click*="kill"],
-.fi-btn[wire\:click*="delete"],
-.fi-btn[wire\:click*="Delete"],
-.fi-btn:has(.fi-icon[class*="player-stop"]),
-.fi-btn:has(svg[class*="player-stop"]),
-.fi-btn:has(.fi-icon[class*="trash"]),
-.fi-btn:has(svg[class*="trash"]) {
-    background: linear-gradient(135deg, rgb(var(--df-rgb-offline) / 0.32), rgb(var(--df-rgb-offline) / 0.12)) !important;
-    color: var(--df-status-offline) !important;
-    border: 1px solid rgb(var(--df-rgb-offline) / 0.55) !important;
-    box-shadow: 0 0 22px rgb(var(--df-rgb-offline) / 0.35), inset 0 0 20px rgb(var(--df-rgb-offline) / 0.06) !important;
-    text-shadow: 0 0 8px rgb(var(--df-rgb-offline) / 0.55);
-    font-weight: 600;
-    padding: 0.55rem 1.1rem !important;
-    letter-spacing: 0.02em;
+#terminal {
+    position: relative;
+    background: transparent;
+    border-radius: 0;
+    padding: 0.5rem 0.25rem 0.25rem;
+    min-height: 320px;
+    max-height: min(70vh, 720px);
+    overflow: hidden;
+}
+/* xterm's own layers stay transparent so the wrapper's surface shows.
+   .xterm-scrollable-element is deliberately NOT in this list: the terminal is
+   built with allowTransparency, so the WebGL renderer paints no background and
+   that element's inline style is the only thing filling the screen. Forcing it
+   transparent lets a light page bleed through a dark console. head.js settles
+   the screen colour per mode instead. */
+#terminal .xterm,
+#terminal .xterm-viewport,
+#terminal .xterm-screen {
+    background: transparent !important; /* xterm sets these inline */
+}
+#terminal .xterm-viewport {
+    overflow-y: auto;
 }
 
-/* Hover state — lift + brighter glow */
-.fi-btn[wire\:click*="start"]:hover,
-.fi-btn[wire\:click*="restart"]:hover,
-.fi-btn[wire\:click*="stop"]:hover,
-.fi-btn[wire\:click*="kill"]:hover,
-.fi-btn[wire\:click*="delete"]:hover,
-.fi-btn[wire\:click*="Delete"]:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.15) saturate(1.1);
+/* Command strip under the console. Pelican hard-codes dark:bg-gray-900 and an
+   inline radius on its wrapper; the variables make it follow the palette. */
+.console-wrapper + div:has(#send-command) {
+    background: var(--df-term-bg);
+    border: 1px solid var(--df-line-strong);
+    border-top: 1px solid var(--df-term-line);
+    border-radius: 0 0 var(--df-radius) var(--df-radius) !important;
+    padding-inline: 0.75rem;
+    color: var(--df-term-label);
+}
+#send-command {
+    background: transparent;
+    color: #e6ebf7;
+    font-family: var(--df-font-mono);
+    font-size: 0.875rem;
+    padding: 0.7rem 0.5rem;
+}
+#send-command::placeholder {
+    color: var(--df-term-label);
 }
 
-/* Icon inside the pill — glow to match */
-.fi-btn[wire\:click*="start"] svg,
-.fi-btn[wire\:click*="restart"] svg,
-.fi-btn[wire\:click*="stop"] svg,
-.fi-btn[wire\:click*="kill"] svg,
-.fi-btn[wire\:click*="delete"] svg,
-.fi-btn[wire\:click*="Delete"] svg {
-    filter: drop-shadow(0 0 4px currentColor);
-    stroke-width: 2px;
+/* Console following light mode (setting off). */
+body[data-df-console='auto'] {
+    --df-term-bg: #ffffff;
+    --df-term-line: var(--gray-200);
+    --df-term-label: var(--gray-600);
+}
+html.dark body[data-df-console='auto'] {
+    --df-term-bg: #060913;
+    --df-term-line: rgb(255 255 255 / 0.07);
+    --df-term-label: #8794af;
+}
+html:not(.dark) body[data-df-console='auto'] #send-command {
+    color: var(--gray-950);
+}
+
+/* CRT scanlines: an optional overlay above xterm's canvases, set by
+   body[data-df-scan]. Plain alpha, no blend mode: 'overlay' on near-black
+   resolves below the 8-bit floor and the lines vanish. */
+body[data-df-scan='fine'] #terminal::after,
+body[data-df-scan='normal'] #terminal::after,
+body[data-df-scan='heavy'] #terminal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+}
+body[data-df-scan='fine'] #terminal::after {
+    background: repeating-linear-gradient(transparent 0 2px, rgb(94 234 212 / 0.06) 2px 3px);
+}
+body[data-df-scan='normal'] #terminal::after {
+    background: repeating-linear-gradient(transparent 0 3px, rgb(94 234 212 / 0.09) 3px 5px);
+}
+body[data-df-scan='heavy'] #terminal::after {
+    background: repeating-linear-gradient(transparent 0 4px, rgb(94 234 212 / 0.14) 4px 7px);
+}
+@media (min-resolution: 1.5dppx) {
+    body[data-df-scan='fine'] #terminal::after   { background: repeating-linear-gradient(transparent 0 2px, rgb(94 234 212 / 0.09) 2px 3px); }
+    body[data-df-scan='normal'] #terminal::after { background: repeating-linear-gradient(transparent 0 3px, rgb(94 234 212 / 0.13) 3px 5px); }
+    body[data-df-scan='heavy'] #terminal::after  { background: repeating-linear-gradient(transparent 0 4px, rgb(94 234 212 / 0.19) 4px 7px); }
+}
+html:not(.dark) body[data-df-console='auto'] #terminal::after {
+    display: none;
+}
+
+/* CRT bloom: a soft phosphor glow on the screen, dark console only. */
+body[data-df-crt='1'] #terminal .xterm-screen {
+    filter: drop-shadow(0 0 1.5px rgb(94 234 212 / 0.35));
+}
+html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
+    filter: none;
+}
+
+/* Bell: one brief frame flash. Idle after 8s: the status light dims. */
+.console-wrapper:has(#terminal.df-bell-flash) {
+    animation: df-bell 600ms var(--df-ease) 1;
+}
+@keyframes df-bell {
+    30% { border-color: var(--df-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--df-accent) 30%, transparent); }
+}
+.console-wrapper:has(#terminal.df-idle)::before {
+    background:
+        radial-gradient(circle at 16px 50%, var(--df-mark) 0 3px, transparent 3.5px),
+        linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03));
+}
+
+/* Click-to-copy confirmation for addresses in the log. */
+#terminal.df-toast::before {
+    content: attr(data-df-toast);
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    z-index: 11;
+    padding: 0.3rem 0.6rem;
+    background: var(--gray-900);
+    color: #e6ebf7;
+    border: 1px solid var(--gray-700);
+    border-radius: var(--df-radius-sm);
+    font: 500 0.75rem/1.2 var(--df-font-mono);
+    pointer-events: none;
+}
+
+.xterm a,
+.xterm-hover-link {
+    color: #4fd8ff;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+.xterm-decoration {
+    border-radius: 1px;
+}
+
+/* xterm search bar (SearchBarAddon) */
+.xterm-search-bar,
+.xterm-search-bar__container {
+    background: var(--gray-900);
+    color: #e6ebf7;
+    border: 1px solid var(--gray-700);
+    border-radius: var(--df-radius-sm);
+    font-family: var(--df-font-mono);
+}
+.xterm-search-bar input,
+.xterm-search-bar__input {
+    background: var(--gray-950);
+    color: #e6ebf7;
+    border: 1px solid var(--gray-700);
+    border-radius: 3px;
+}
+
+/* ---- Sign-in and error pages (Filament simple layout) ---------- */
+.fi-simple-layout {
+    background: transparent;
+}
+.fi-simple-main {
+    position: relative;
+    background: var(--df-surface);
+    border: 1px solid var(--df-line);
+    border-radius: var(--df-radius);
+    box-shadow: var(--df-shadow);
+}
+
+/* ---- Links, focus, scrollbars --------------------------------- */
+.fi-link:not(.fi-color) {
+    color: var(--df-accent);
+}
+:focus-visible {
+    outline: 2px solid var(--df-accent);
+    outline-offset: 2px;
+}
+* {
+    scrollbar-color: var(--df-line-strong) transparent;
+}
+
+/* ---- Motion ----------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .console-wrapper:has(#terminal.df-bell-flash) {
+        animation: none;
+    }
+    .fi-btn,
+    .fi-icon-btn {
+        transition: none;
+    }
+}
+body[data-df-motion='0'] .console-wrapper:has(#terminal.df-bell-flash) {
+    animation: none;
 }

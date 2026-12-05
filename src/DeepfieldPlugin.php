@@ -13,7 +13,6 @@ use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 
 class DeepfieldPlugin implements HasPluginSettings, HasTheme
@@ -55,7 +54,7 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
         'nebula_enabled' => [
             'env' => 'DEEPFIELD_NEBULA_ENABLED',
             'type' => 'bool',
-            'default' => true,
+            'default' => false,
         ],
         'nebula_hue' => [
             'env' => 'DEEPFIELD_NEBULA_HUE',
@@ -168,7 +167,7 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             return [];
         }
 
-        return self::PANEL_COLORS;
+        return self::palette();
     }
 
     public function getThemeFont(): ?string
@@ -198,18 +197,39 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
     }
 
     /**
-     * Filament colour roles while Deepfield is active.
+     * Filament colour scales while Deepfield is active, from resources/palette.json.
      *
-     * @var array<string, array<int, string>>
+     * One file feeds PHP, the stylesheet (through the --gray-* / --primary-*
+     * variables Filament derives from these) and the contrast tests, so the
+     * palette cannot drift between them. Filament picks each button's text shade
+     * for contrast from these scales, which is why the stylesheet no longer sets
+     * button text colours itself.
+     *
+     * @return array<string, array<int, string>>
      */
-    public const PANEL_COLORS = [
-        'primary' => Color::Violet,
-        'gray'    => Color::Slate,
-        'danger'  => Color::Rose,
-        'success' => Color::Emerald,
-        'warning' => Color::Amber,
-        'info'    => Color::Cyan,
-    ];
+    public static function palette(): array
+    {
+        static $palette = null;
+
+        if ($palette === null) {
+            $decoded = json_decode((string) @file_get_contents(__DIR__.'/../resources/palette.json'), true);
+            $palette = [];
+
+            foreach (is_array($decoded) ? $decoded : [] as $role => $shades) {
+                if (! is_array($shades) || str_starts_with((string) $role, '_')) {
+                    continue;
+                }
+
+                foreach ($shades as $shade => $hex) {
+                    if (is_string($hex) && preg_match('/^#[0-9a-f]{6}$/i', $hex)) {
+                        $palette[$role][(int) $shade] = $hex;
+                    }
+                }
+            }
+        }
+
+        return $palette;
+    }
 
     /** @return array<string, mixed> */
     public function settings(): array

@@ -1,0 +1,14 @@
+{
+    "name": "pelican-deepfield-dev",
+    "private": true,
+    "type": "module",
+    "description": "Development tooling only. Nothing here ships in the plugin archive.",
+    "scripts": {
+        "test": "node --test --test-reporter=spec tests/js/",
+        "test:php": "scripts/test-php.sh",
+        "test:mutate": "node scripts/mutate.mjs"
+    },
+    "devDependencies": {
+        "lightningcss": "1.33.0"
+    }
+}
