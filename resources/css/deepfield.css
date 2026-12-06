@@ -2372,3 +2372,10 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
     --tw-ring-color: transparent;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 18px -8px color-mix(in oklab, var(--df-accent) 70%, transparent);
 }
+
+/* Markdown (plugin READMEs and other prose): a long code line scrolls inside its
+   block rather than being clipped by the prose wrapper on narrow screens. */
+.fi-prose pre {
+    max-width: 100%;
+    overflow-x: auto;
+}
