@@ -65,7 +65,7 @@ Maintainers have the right and responsibility to remove, edit, or reject comment
 
 ## Scope
 
-This Code of Conduct applies within all community spaces — including the GitHub repository, issues, pull requests, discussions, and any other official Deepfield channels — and also applies when an individual is officially representing the community in public spaces.
+This Code of Conduct applies within all community spaces, including the GitHub repository, issues, pull requests, discussions, and any other official Deepfield channels. It also applies when an individual is officially representing the community in public spaces.
 
 <br/>
 

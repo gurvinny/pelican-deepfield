@@ -28,8 +28,13 @@ to find that out before you write it.
 
 ## Testing
 
-There is no automated visual test. Run the plugin against a real panel — the
-repository's own notes describe a Docker rig — and check both light and dark
+- `npm test` runs the JavaScript tests (Node 22+).
+- `npm run test:php` runs the PHP tests inside the official panel image (Docker).
+- `npm run test:mutate` checks that the tests catch the defects listed in
+  `tests/mutations/`. CI runs all three on every pull request.
+
+There is no automated visual test. Run the plugin against a real panel (a Docker
+rig works well) and check both light and dark
 mode before opening a PR.
 
 CI will syntax-check the PHP and JavaScript and validate both manifests.
