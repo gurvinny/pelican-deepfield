@@ -430,8 +430,9 @@ function serverList() {
         countFleet(el, fleetState.data, live);
         // Lazy placeholders reserve a real card's height (--df-card-h).
         if (document.querySelector(`${CARD_SEL}[data-df-lazy]`)) {
-            const real = document.querySelector(`${CARD_SEL}[data-df-state]:not([data-df-lazy])`);
-            const h = real ? `${real.offsetHeight}px` : '';
+            let tallest = 0;
+            document.querySelectorAll(`${CARD_SEL}[data-df-state]:not([data-df-lazy])`).forEach((c) => { tallest = Math.max(tallest, c.offsetHeight); });
+            const h = tallest ? `${tallest}px` : '';
             // On <html>, which Livewire never morphs.
             const root = document.documentElement.style;
             if (h && root.getPropertyValue('--df-card-h') !== h) root.setProperty('--df-card-h', h);

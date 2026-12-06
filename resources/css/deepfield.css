@@ -694,7 +694,7 @@ html:not(.dark) .fi-modal-close-overlay {
 
 .df-fleet[hidden] { display: none; }
 .df-fleet-lede {
-    margin: -0.25rem 0 0;
+    margin: 0;
     font-size: 0.875rem;
     line-height: 1.5;
     color: var(--df-ink-2);
@@ -822,6 +822,8 @@ html:not(.dark) .fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs {
 }
 @media (max-width: 440px) {
     .fi-page:has(#df-fleet) .fi-tabs-item { padding: 8px 7px; font-size: 0.75rem; gap: 5px; }
+    /* The fleet strip carries the counts: the labels get the room. */
+    .fi-page:has(#df-fleet) .fi-tabs-item .fi-badge { display: none; }
 }
 /* Wide screens: the tabs move into the toolbar row, left of the search,
    whose left half is otherwise empty. Their schema cell collapses to no
@@ -1062,8 +1064,10 @@ body[data-df-motion='0'] .fi-ta-record .relative.cursor-pointer:has(> .fi-color)
     background-position: right var(--df-pic-x) top var(--df-pic-y) !important;
     opacity: 0.6 !important;
     filter: drop-shadow(0 -1px 0 rgb(0 0 0 / 0.5)) drop-shadow(0 1px 0 rgb(255 255 255 / 0.22));
-    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(var(--df-pic-y) + var(--df-pic-box) * 0.55), transparent calc(var(--df-pic-y) + var(--df-pic-box) * 1.02));
-            mask-image: linear-gradient(to bottom, #000 0, #000 calc(var(--df-pic-y) + var(--df-pic-box) * 0.55), transparent calc(var(--df-pic-y) + var(--df-pic-box) * 1.02));
+    /* Full strength above the meter row, a faint trace behind it. */
+    --df-pic-mask: linear-gradient(to bottom, #000 0, #000 calc(var(--df-pic-y) + var(--df-pic-box) * 0.6), rgb(0 0 0 / 0.16) calc(var(--df-pic-y) + var(--df-pic-box) * 0.68), transparent calc(var(--df-pic-y) + var(--df-pic-box)));
+    -webkit-mask-image: var(--df-pic-mask);
+            mask-image: var(--df-pic-mask);
     transition: opacity 250ms var(--df-ease);
 }
 html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > div[style*='background'] {
@@ -1189,6 +1193,10 @@ html[data-df-paused] .df-status-dot { animation-play-state: paused; }
 .fi-ta-record .flex.justify-between.text-center.items-center .fi-ta-text > .flex {
     gap: 0;
 }
+/* A soft halo in the glass colour keeps the heading clear of the card picture. */
+.df-meter-head > * {
+    text-shadow: 0 0 2px var(--df-void), 0 0 6px var(--df-void), 0 0 10px var(--df-void);
+}
 .df-meter-head {
     display: flex;
     align-items: center;
@@ -1237,7 +1245,7 @@ html[data-df-paused] .df-status-dot { animation-play-state: paused; }
 }
 .fi-ta-record [role='progressbar'] {
     position: relative;
-    height: 8px !important;              /* Pelican sets the height inline */
+    height: 10px !important;             /* Pelican sets the height inline */
     border-radius: 3px;
     background-color: color-mix(in oklab, var(--df-sky-major) 65%, transparent) !important; /* and the track colour */
     box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.035);
@@ -2257,7 +2265,7 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
     .fi-console-page .fi-wi > .fi-loading-section:has(+ * .console-wrapper) { min-height: 8.25rem; }
 }
 @media (max-width: 639px) {
-    .fi-console-page .fi-wi > .fi-loading-section:has(+ * .console-wrapper) { min-height: 11.375rem; }
+    .fi-console-page .fi-wi > .fi-loading-section:has(+ * .console-wrapper) { min-height: 12.875rem; }
 }
 
 /* Console widgets load lazily: each fades in where its placeholder held the
@@ -2297,4 +2305,67 @@ body[data-df-motion='0'] .df-fleet-pulse::after,
 body[data-df-motion='0'] .fi-icon-btn::after,
 body[data-df-motion='0'] #df-nebula {
     animation: none;
+}
+
+/* ---- Instrument detail (polish B, Grv 2026-12-05) ----------------
+ * Readings carry their state (amber from 75%, red from 90%), numbers lead,
+ * status lights glow, and the sign-in card carries the accent. */
+.df-meter-pct { font-size: 0.75rem; color: var(--df-ink-2); }
+.fi-ta-record div:has(> [role='progressbar'][data-df-tone='warning']) .df-meter-pct { color: var(--df-warn); }
+.fi-ta-record div:has(> [role='progressbar'][data-df-tone='critical']) .df-meter-pct { color: var(--df-bad); }
+.fi-ta-record div:has(> [role='progressbar'][data-df-tone='critical']) .df-reading { color: var(--df-bad); }
+/* Readings size to their meter column: 32px where there is room, down to
+   18px in a phone's three narrow columns, so "1,234 %" never spills. */
+.fi-ta-record div:has(> .df-value) { container-type: inline-size; }
+.df-reading { font-size: clamp(18px, 22cqi, 32px); }
+
+/* Other sign-in methods (passkey, OAuth providers): glass keys that carry
+   the provider's colour as a tint and edge, not flat brand slabs. */
+.fi-simple-main a.fi-btn,
+.fi-simple-main .fi-btn.fi-color-gray {
+    --df-brand: var(--color-500, var(--df-accent));
+    min-height: 2.5rem;
+    background: color-mix(in oklab, var(--df-brand) 12%, var(--df-glass));
+    border: 1px solid color-mix(in oklab, var(--df-brand) 38%, var(--df-glass-edge));
+    box-shadow: var(--df-glass-hi);
+    color: var(--df-ink);
+}
+.fi-simple-main a.fi-btn .fi-icon,
+.fi-simple-main a.fi-btn svg {
+    color: color-mix(in oklab, var(--color-400, var(--df-accent)) 85%, var(--df-ink));
+}
+html:not(.dark) .fi-simple-main a.fi-btn .fi-icon,
+html:not(.dark) .fi-simple-main a.fi-btn svg {
+    color: var(--color-600, var(--df-accent));
+}
+.fi-simple-main a.fi-btn:hover,
+.fi-simple-main .fi-btn.fi-color-gray:hover {
+    background: color-mix(in oklab, var(--df-brand) 20%, var(--df-glass));
+}
+.fi-simple-main .fi-sc-actions:has(> * a.fi-btn),
+.fi-simple-main .fi-ac:has(> a.fi-btn) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+.fi-simple-main a.fi-btn { justify-content: center; }
+
+/* Filament's mobile sidebar toggle grows from 20px to 50px once Alpine
+   starts, pushing the page down: hold its final height from the start. */
+.fi-layout-sidebar-toggle-btn-ctn { min-height: 50px; }
+.df-status-dot { box-shadow: 0 0 0 2px color-mix(in oklab, var(--df-state) 22%, transparent), 0 0 10px var(--df-state); }
+[data-df-cell='online'] .df-fleet-dot  { box-shadow: 0 0 8px var(--df-ok); }
+[data-df-cell='busy'] .df-fleet-dot    { box-shadow: 0 0 8px var(--df-warn); }
+[data-df-cell='offline'] .df-fleet-dot { box-shadow: 0 0 8px var(--df-bad); }
+.df-metric-k { font-size: 0.75rem; }
+.df-metric-v { font-size: 0.875rem; }
+.fi-simple-main {
+    box-shadow: var(--df-glass-hi), 0 30px 80px -30px color-mix(in oklab, var(--df-accent) 40%, transparent), var(--df-shadow);
+}
+.fi-simple-main .fi-btn.fi-color-primary {
+    background-image: linear-gradient(180deg, var(--primary-600), var(--primary-700));
+    color: #fff; /* Filament picks dark text for the light-mode fill under the gradient */
+    --tw-ring-color: transparent;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 18px -8px color-mix(in oklab, var(--df-accent) 70%, transparent);
 }
