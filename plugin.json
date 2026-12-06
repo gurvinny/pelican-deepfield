@@ -14,7 +14,7 @@
         "app",
         "server"
     ],
-    "update_url": "https://raw.githubusercontent.com/gurvinny/pelican-deepfield/main/update.json",
+    "update_url": "https://github.com/gurvinny/pelican-deepfield/releases/latest/download/update.json",
     "panel_version": "^1.0.0-rc.3",
     "api_version": 1
 }

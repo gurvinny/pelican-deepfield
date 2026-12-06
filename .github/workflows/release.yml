@@ -28,13 +28,28 @@ jobs:
       - name: Build archive
         run: scripts/build-release.sh deepfield.zip
 
+      # Pelican verifies a downloaded update against the feed's sha256. The
+      # feed is published as a release asset beside the archive it describes,
+      # so the version, the zip and its checksum go live together; plugin.json
+      # reads it through releases/latest. The zip carries update.json itself,
+      # so the checksum cannot live in the repository copy.
+      - name: Write update feed
+        run: |
+          SHA=$(sha256sum deepfield.zip | cut -d' ' -f1)
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/deepfield.zip"
+          jq -n --arg v "${GITHUB_REF_NAME#v}" --arg u "$URL" --arg s "$SHA" \
+              '{"*": {version: $v, download_url: $u, sha256: $s}}' > "$RUNNER_TEMP/update.json"
+          cat "$RUNNER_TEMP/update.json"
+          sha256sum deepfield.zip | tee deepfield.zip.sha256
+
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" deepfield.zip \
+          ASSETS=(deepfield.zip deepfield.zip.sha256 "$RUNNER_TEMP/update.json")
+          gh release create "$GITHUB_REF_NAME" "${ASSETS[@]}" \
               --repo "$GITHUB_REPOSITORY" \
               --title "Deepfield $GITHUB_REF_NAME" \
               --generate-notes \
-            || gh release upload "$GITHUB_REF_NAME" deepfield.zip \
+            || gh release upload "$GITHUB_REF_NAME" "${ASSETS[@]}" \
               --repo "$GITHUB_REPOSITORY" --clobber

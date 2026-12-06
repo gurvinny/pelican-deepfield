@@ -127,6 +127,11 @@ final class ThemeTest extends TestCase
 
         $this->assertSame($manifest['version'], $update['*']['version']);
         $this->assertStringEndsWith('/v'.$manifest['version'].'/deepfield.zip', $update['*']['download_url']);
+        // The feed with the checksum is a release asset, written by release.yml.
+        $this->assertSame(
+            'https://github.com/gurvinny/pelican-deepfield/releases/latest/download/update.json',
+            $manifest['update_url'],
+        );
         $this->assertLessThanOrEqual(Plugin::SUPPORTED_API_VERSION, $manifest['api_version']);
         $this->assertSame('Gurvinny\\Deepfield', $manifest['namespace']);
         $this->assertSame('DeepfieldPlugin', $manifest['class']);
