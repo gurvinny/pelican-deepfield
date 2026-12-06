@@ -2366,6 +2366,7 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
 .fi-simple-main .fi-btn.fi-color-primary {
     background-image: linear-gradient(180deg, var(--primary-600), var(--primary-700));
     color: #fff; /* Filament picks dark text for the light-mode fill under the gradient */
+    min-height: 2.5rem; /* level with the passkey and provider keys */
     --tw-ring-color: transparent;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 18px -8px color-mix(in oklab, var(--df-accent) 70%, transparent);
 }
