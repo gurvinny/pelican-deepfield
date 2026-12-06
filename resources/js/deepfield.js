@@ -587,11 +587,21 @@ function recheckDeck() {
     fitTele();
 }
 
+/* A readout's "used / limit". CPU and memory keep both inside their span;
+   Pelican puts disk's " / limit" in a text node right after it. */
+function statText(el) {
+    if (!el) return '';
+    const own = el.textContent ?? '';
+    if (own.includes('/')) return own;
+    const next = el.nextSibling;
+    return next && next.nodeType === Node.TEXT_NODE ? own + next.textContent : own;
+}
+
 function sample(now) {
     recheckDeck();
     const text = (id) => document.getElementById(id)?.textContent ?? '';
     for (const [key] of GAUGES) {
-        const r = parseReading(text(`server-stat-${key}`));
+        const r = parseReading(statText(document.getElementById(`server-stat-${key}`)));
         tele.readings[key] = r;
         tele.target[key] = r.fraction;
     }
@@ -962,7 +972,7 @@ function termBar() {
         const nameEl = document.querySelector('.fi-small-stat-block > span > span:last-child');
         bar.querySelector('.df-term-name').textContent = nameEl?.textContent.trim() || '';
         for (const m of bar.querySelectorAll('.df-metric')) {
-            const r = parseReading(document.getElementById(`server-stat-${m.dataset.key}`)?.textContent);
+            const r = parseReading(statText(document.getElementById(`server-stat-${m.dataset.key}`)));
             m.querySelector('.df-metric-v').textContent = r.fraction == null ? '—' : `${Math.round(r.fraction * 100)}%`;
             m.style.setProperty('--f', String(r.fraction ?? 0));
             m.dataset.level = level(r.fraction);

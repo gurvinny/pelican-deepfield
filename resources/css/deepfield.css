@@ -2351,9 +2351,9 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
 }
 .fi-simple-main a.fi-btn { justify-content: center; }
 
-/* Filament's mobile sidebar toggle grows from 20px to 50px once Alpine
+/* Filament's mobile sidebar toggle grows from 20px to 44px once Alpine
    starts, pushing the page down: hold its final height from the start. */
-.fi-layout-sidebar-toggle-btn-ctn { min-height: 50px; }
+.fi-layout-sidebar-toggle-btn-ctn { min-height: 44px; }
 .df-status-dot { box-shadow: 0 0 0 2px color-mix(in oklab, var(--df-state) 22%, transparent), 0 0 10px var(--df-state); }
 [data-df-cell='online'] .df-fleet-dot  { box-shadow: 0 0 8px var(--df-ok); }
 [data-df-cell='busy'] .df-fleet-dot    { box-shadow: 0 0 8px var(--df-warn); }
