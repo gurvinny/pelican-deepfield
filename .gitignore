@@ -17,3 +17,9 @@ Thumbs.db
 
 # Marketing renders are regenerable: node marketing/build.js
 marketing/hub/
+
+# Local secrets
+.env
+.env.*
+*.pem
+*.key

@@ -1,6 +1,6 @@
 # Deepfield
 
-**An observatory theme for [Pelican Panel](https://pelican.dev).** Your servers, read like instruments under a night sky.
+**A dark and light theme for [Pelican Panel](https://pelican.dev), built for people who run game servers.** Readable at a glance, and nothing phones home.
 
 ![Version](https://img.shields.io/github/v/release/gurvinny/pelican-deepfield?style=flat-square&label=version&color=4fd8ff&labelColor=0e1424)
 ![CI](https://img.shields.io/github/actions/workflow/status/gurvinny/pelican-deepfield/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0e1424)
@@ -12,14 +12,14 @@
 
 ## What you get
 
-- **A night sky** behind every page: a slowly turning star chart with a soft aurora. Optional nebula haze.
-- **The fleet at a glance**: a strip counting servers by state, and cards with CPU, memory and storage that start or stop their server in place.
-- **An instrument console**: ring gauges, a two-minute CPU and memory stream, live readouts and power keys beside the log. Warnings and errors are marked in the margin, and addresses copy on click.
-- **Dark and light**, from one palette. Deepfield sets the default; each user's own switcher choice is kept.
-- **Four terminal palettes**, including a 1:1 Minecraft vanilla match, with optional CRT bloom and scanlines.
-- **Self-hosted fonts** (Inter and IBM Plex Mono). No CDN.
+- **Server list that answers "what's down?"**: a strip counts servers online, starting or stopping, offline and unavailable. Each card shows CPU, memory and storage against its limits, with start and stop buttons that only appear for users allowed to use them. Stopping asks first.
+- **A console with the numbers next to it**: CPU, memory and disk gauges with a two-minute history beside the log, plus address, status and power keys. Warnings and errors are marked in the margin; click an IPv4 address (with or without port) to copy it.
+- **Terminal colour schemes**: four of them, including an exact match for Minecraft's `§` colour codes. Optional CRT glow and scanlines.
+- **Light and dark**: you set the default, each user's own toggle is kept.
+- **Everywhere**: admin, client and server pages, error pages, and phones.
+- **A quiet night-sky backdrop**: a slowly turning star chart. Turn it down or off on slow machines; reduced motion is honoured.
 
-Covers the admin, app and server panels and the error pages. Works down to phone width and honours reduced motion.
+**What it doesn't do:** no tracking, no CDN, no outside requests (fonts are bundled). No database migrations and no changes to Pelican's code; settings are saved to `.env`, so updates keep them.
 
 ![Server list](https://raw.githubusercontent.com/gurvinny/pelican-deepfield/main/screenshots/dark/01-servers.png)
 
@@ -49,11 +49,13 @@ The folder must be named `deepfield`.
 
 ## Settings
 
-Admin → Plugins → Deepfield → **Settings**: default mode, panel colours, stars, nebula, terminal palette, CRT effects, reduced motion and a few extras. Values are saved to `.env`, so they survive updates.
+Admin → Plugins → Deepfield → **Settings**: default mode, colours, stars, nebula haze, terminal colours, CRT effects, reduced motion and a few extras.
 
 Using **Theme Customizer**? Turn off *Apply Deepfield's component colors* to let it own the colours. Run other full themes one at a time.
 
-## More
+## Help and contributing
+
+Found a bug, or something looks off with your egg or setup? [Open an issue](https://github.com/gurvinny/pelican-deepfield/issues) with your Pelican version and a screenshot. Pull requests are welcome.
 
 [Releases and changelog](https://github.com/gurvinny/pelican-deepfield/releases) · [Contributing](https://github.com/gurvinny/pelican-deepfield/blob/main/CONTRIBUTING.md) · [Security](https://github.com/gurvinny/pelican-deepfield/blob/main/SECURITY.md)
 
