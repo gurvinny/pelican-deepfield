@@ -27,10 +27,10 @@ to find that out before you write it.
 
 ## Testing
 
-- `npm test` runs the JavaScript tests (Node 22+).
-- `npm run test:php` runs the PHP tests inside the official panel image (Docker).
-- `npm run test:mutate` checks that the tests catch the defects listed in
-  `tests/mutations/`. CI runs all three on every pull request.
+The automated test suite is kept outside this repository: the Pelican Hub
+rejects a plugin whose source contains file operations anywhere, and the
+tests' fixtures write a scratch `.env`. CI checks JavaScript syntax, that the
+stylesheet parses, the manifests, and that the release archive builds.
 
 There is no automated visual test. Run the plugin against a real panel (a Docker
 rig works well) and check both light and dark

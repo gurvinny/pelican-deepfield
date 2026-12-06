@@ -63,16 +63,13 @@ jobs:
           status=0
           while IFS= read -r file; do
               node --check "$file" || status=1
-          done < <(find resources/js marketing scripts tests/js -name '*.js' -o -name '*.mjs')
+          done < <(find resources/js marketing scripts -name '*.js' -o -name '*.mjs')
           exit $status
 
       # The panel compiles the stylesheet with Vite on install, so a syntax
       # error would surface as a failed build on someone's server.
       - name: Stylesheet parses
         run: node scripts/check-css.mjs
-
-      - name: JavaScript tests
-        run: npm test
 
       - name: Manifests parse as JSON
         run: |
@@ -93,42 +90,7 @@ jobs:
       - name: Shell scripts parse
         run: |
           bash -n scripts/build-release.sh
-          bash -n scripts/test-php.sh
 
       # Same archive release.yml publishes, including its size ceiling.
       - name: Release archive builds
         run: scripts/build-release.sh "$RUNNER_TEMP/deepfield.zip"
-
-  php-tests:
-    name: PHP tests (panel image)
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      # Runs PHPUnit inside the official panel image against its real Laravel,
-      # Filament and HasTheme contract. The phar is pinned by sha256.
-      - name: PHPUnit
-        run: scripts/test-php.sh
-
-  mutation:
-    name: Mutation catalogues
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
-      - name: Install dev tooling
-        run: npm ci --no-audit --no-fund
-
-      # Every defect in tests/mutations/ must turn its claimed test red. A
-      # survivor or a stale anchor fails the job.
-      - name: Run catalogues
-        run: npm run test:mutate

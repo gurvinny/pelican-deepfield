@@ -22,3 +22,10 @@ marketing/hub/
 .env.*
 *.pem
 *.key
+
+# The test suite is kept locally, not in the repository: the Pelican Hub
+# rejects a plugin whose source contains file operations anywhere, test
+# fixtures included.
+/tests/
+/scripts/test-php.sh
+/scripts/mutate.mjs
