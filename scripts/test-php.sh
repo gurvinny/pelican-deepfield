@@ -5,6 +5,10 @@
 #   scripts/test-php.sh                       # whole suite
 #   scripts/test-php.sh --filter Upgrade      # one area
 #   PANEL_IMAGE=ghcr.io/pelican/panel:v1.0.0-rc.3 scripts/test-php.sh
+#   DF_REPORT_DIR=/tmp/out scripts/test-php.sh --log-junit /report/junit.xml
+#
+# The repository is mounted read-only; DF_REPORT_DIR, when set, is mounted
+# writable at /report for PHPUnit's logs (the mutation runner reads them).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,8 +26,14 @@ fi
 # Pinned: a substituted phar would run with the repo mounted.
 echo "$PHPUNIT_SHA256  $PHAR" | sha256sum -c --quiet - || { rm -f "$PHAR"; echo "phpunit.phar checksum mismatch" >&2; exit 1; }
 
+REPORT=()
+if [ -n "${DF_REPORT_DIR:-}" ]; then
+    REPORT=(-v "$DF_REPORT_DIR":/report)
+fi
+
 exec docker run --rm \
     --entrypoint php \
+    "${REPORT[@]}" \
     -v "$ROOT":/var/www/html/plugins/deepfield:ro \
     -v "$PHAR":/opt/phpunit.phar:ro \
     -w /var/www/html/plugins/deepfield/tests/php \

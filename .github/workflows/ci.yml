@@ -111,3 +111,24 @@ jobs:
       # Filament and HasTheme contract. The phar is pinned by sha256.
       - name: PHPUnit
         run: scripts/test-php.sh
+
+  mutation:
+    name: Mutation catalogues
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install dev tooling
+        run: npm ci --no-audit --no-fund
+
+      # Every defect in tests/mutations/ must turn its claimed test red. A
+      # survivor or a stale anchor fails the job.
+      - name: Run catalogues
+        run: npm run test:mutate

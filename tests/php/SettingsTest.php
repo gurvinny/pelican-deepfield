@@ -15,13 +15,16 @@ final class SettingsTest extends TestCase
     {
         yield 'bool true string'   => ['crt_bloom', 'true', true];
         yield 'bool on'            => ['crt_bloom', 'on', true];
+        yield 'bool yes'           => ['audio_cues', 'yes', true];
         yield 'bool 0'             => ['crt_bloom', '0', false];
         yield 'bool native false'  => ['crt_bloom', false, false];
         yield 'bool junk default'  => ['audio_cues', 'maybe', false];
+        yield 'bool junk default on' => ['crt_bloom', 'maybe', true];
         yield 'bool empty default' => ['crt_bloom', '', true];
         yield 'enum allowed'       => ['terminal_palette', 'nord_aurora', 'nord_aurora'];
         yield 'enum rejected'      => ['terminal_palette', '"><script>', 'cosmic'];
         yield 'enum case exact'    => ['theme_mode', 'Light', 'dark'];
+        yield 'enum not a string'  => ['theme_mode', true, 'dark'];
         yield 'null default'       => ['star_density', null, 'medium'];
         yield 'nebula off default' => ['nebula_enabled', null, false];
     }
@@ -79,6 +82,15 @@ final class SettingsTest extends TestCase
             putenv('DEEPFIELD_STAR_DENSITY');
             unset($_ENV['DEEPFIELD_STAR_DENSITY'], $_SERVER['DEEPFIELD_STAR_DENSITY']);
         }
+    }
+
+    public function test_env_file_read_keeps_only_deepfield_keys(): void
+    {
+        $app = $this->boot("APP_KEY=base64:secret\nDB_PASSWORD=hunter2\nFILAMENT_DEFAULT_THEME=none\nDEEPFIELD_STAR_DENSITY=high\n");
+
+        $read = (new DeepfieldPluginProvider($app))->readEnvFile();
+
+        $this->assertSame(['FILAMENT_DEFAULT_THEME' => 'none', 'DEEPFIELD_STAR_DENSITY' => 'high'], $read);
     }
 
     public function test_save_writes_every_key_and_keeps_hidden_fields(): void

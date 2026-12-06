@@ -96,6 +96,11 @@ final class ThemeTest extends TestCase
         $this->assertStringContainsString('setAttribute("data-df-console","auto")', $body);
         $this->assertStringContainsString('setAttribute("data-df-colors","0")', $body);
         $this->assertStringContainsString('setAttribute("data-df-scan","heavy")', $body);
+
+        config(['deepfield.console_always_dark' => true, 'deepfield.panel_colors' => true]);
+        $dark = (new DeepfieldPlugin())->renderBody();
+        $this->assertStringContainsString('setAttribute("data-df-console","dark")', $dark);
+        $this->assertStringContainsString('setAttribute("data-df-colors","1")', $dark);
     }
 
     /** @return iterable<string, array{string, bool}> */

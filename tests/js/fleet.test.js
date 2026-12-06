@@ -84,6 +84,7 @@ test('formatBytes picks MiB, GiB, TiB and steps up at the rounding edge', () => 
     assert.equal(f(1.5 * GiB), '1.5 GiB');
     assert.equal(f(99.94 * GiB), '99.9 GiB');
     assert.equal(f(512 * GiB), '512 GiB');
+    assert.equal(f(512.3 * GiB), '512 GiB', 'no decimal from 100 up');
     assert.equal(f(1023 * GiB), '1,023 GiB');
     assert.equal(f(1024 * GiB), '1 TiB');
     assert.equal(f(2.5 * 1024 * GiB), '2.5 TiB');
@@ -165,6 +166,8 @@ test('readGauge: locale-formatted labels still parse', () => {
 test('readGauge: bad attributes never produce NaN', () => {
     const g = readGauge({ label: '', now: 'abc', max: null });
     assert.equal(g.ratio, null); assert.equal(g.fill, 0);
+    const junk = readGauge({ label: '1% / 100%', now: 'abc', max: 100, locale: 'en' });
+    assert.equal(junk.percentText, '0%', 'unreadable usage reads as zero'); assert.equal(junk.fill, 0);
     const h = readGauge({ label: '5% / 0%', now: 5, max: 0, locale: 'en' });
     assert.equal(h.ratio, null, 'zero max is not a ratio'); assert.equal(h.capacity, null);
     const n = readGauge({ label: '-3% / 100%', now: -3, max: 100, locale: 'en' });
