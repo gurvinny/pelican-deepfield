@@ -228,7 +228,14 @@ function enter(card, i) {
         fill: 'backwards',
     });
 }
-document.addEventListener('livewire:navigating', () => {
+/* A new page or tab starts fresh. Pelican also re-navigates to the same URL
+   after a power signal: that keeps the cards' memory, so the grid does not
+   replay its entrance and the state change still rings. */
+fleetState.path = location.pathname + location.search;
+document.addEventListener('livewire:navigated', () => {
+    const path = location.pathname + location.search;
+    if (path === fleetState.path) return;
+    fleetState.path = path;
     fleetState.shown.clear();
     fleetState.lastState.clear();
 });
