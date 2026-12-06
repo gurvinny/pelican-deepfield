@@ -1080,6 +1080,8 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-
         --df-pic-x: 1rem;
         --df-pic-y: 3rem;
     }
+    /* A long egg name and address would run under the picture: wrap it short of it. */
+    .df-kind { padding-right: 2.25rem; }
 }
 
 /* Head: status icon, name with egg and address under it, state on the
