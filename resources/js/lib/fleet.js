@@ -39,6 +39,20 @@ export function stateFromIcon(icon, colour, knownState) {
     return state;
 }
 
+/* The state behind a status label (the icon's tooltip), using the panel's
+   own names for each state, as sent with the fleet data. Case and spacing
+   are ignored; null when no state has that name. Used when the icon cannot
+   be read (some panels render it without its icon-tabler-* class). */
+export function stateFromLabel(label, names) {
+    const norm = (t) => String(t ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const want = norm(label);
+    if (!want || !names) return null;
+    for (const [state, name] of Object.entries(names)) {
+        if (norm(name) === want) return state;
+    }
+    return null;
+}
+
 /* Which power control a card offers, if any. */
 export function powerFor(entry, state, pending) {
     if (!entry || entry.conflict || !(entry.start || entry.stop)) return null;

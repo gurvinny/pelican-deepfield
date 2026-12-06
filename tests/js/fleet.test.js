@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    bucketOf, stateFromIcon, powerFor, toneOf, formatBytes, readGauge, tallyFleet, ICON_STATES, BUCKETS,
+    bucketOf, stateFromIcon, stateFromLabel, powerFor, toneOf, formatBytes, readGauge, tallyFleet, ICON_STATES, BUCKETS,
 } from '../../resources/js/lib/fleet.js';
 
 const GiB = 1024 ** 3;
@@ -188,4 +188,15 @@ test('tallyFleet: counts the whole ownership group, live buckets win', () => {
     assert.deepEqual(tallyFleet({ x: { mine: true, bucket: 'total' } }, 'all'), { total: 1, online: 0, busy: 0, offline: 0, unavailable: 0 }, 'a bucket named total cannot double count');
     assert.deepEqual(tallyFleet({}, 'all', new Map([['p', 'online'], ['q', 'unknown']])), { total: 2, online: 1, busy: 0, offline: 0, unavailable: 0 });
     assert.deepEqual(tallyFleet(null, 'all'), { total: 0, online: 0, busy: 0, offline: 0, unavailable: 0 });
+});
+
+test('stateFromLabel maps the tooltip back through the panel\'s own state names', () => {
+    const names = { running: 'Running', offline: 'Offline', starting: 'Starting', install_failed: 'Install Failed', stopping: 'Stopping' };
+    assert.equal(stateFromLabel('Offline', names), 'offline');
+    assert.equal(stateFromLabel('  running ', names), 'running', 'spacing and case ignored');
+    assert.equal(stateFromLabel('Install  Failed', names), 'install_failed');
+    assert.equal(stateFromLabel('Läuft', { running: 'Läuft' }), 'running', 'any language the panel sends');
+    assert.equal(stateFromLabel('Exploding', names), null);
+    assert.equal(stateFromLabel('', names), null);
+    assert.equal(stateFromLabel('Offline', null), null);
 });

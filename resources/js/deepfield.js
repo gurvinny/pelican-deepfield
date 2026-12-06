@@ -15,7 +15,7 @@ import {
     FIRST_METEOR_MS, nextMeteorDelay, makeMeteor, meteorAt,
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
-import { bucketOf, stateFromIcon, powerFor, readGauge, tallyFleet } from './lib/fleet.js';
+import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet } from './lib/fleet.js';
 import { parseReading, level, pushSample, approach, GAUGE_START, gaugeAngle, streamPoints } from './lib/telemetry.js';
 
 const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
@@ -209,6 +209,7 @@ const fleetState = { data: null, pending: new Map(), observer: null, frame: 0, s
    into place, a few at a time. Once per server per visit, so Pelican's 15s
    re-render never replays it; a new page of results or another tab does.
    Reduced motion: a short fade, no travel, no stagger. Motion off: none. */
+const PENDING_MS = 20000;
 const ENTER_MS = 420;
 const ENTER_STEP_MS = 45;
 const ENTER_MAX_DELAY_MS = 360;
@@ -276,11 +277,16 @@ const consoleUrl = (card) => card.getAttribute('x-on:click')?.match(/(https?:\/\
 
 /* The state a card shows now, from Pelican's status icon; null while the
    card is still its lazy placeholder. */
-function liveState(card, entry) {
+function liveState(card, entry, labels) {
     const btn = card.querySelector(':scope > .flex-1 .fi-icon-btn');
     const icon = [...(btn?.querySelector('svg')?.classList || [])].find((c) => c.startsWith('icon-tabler-'))?.slice(12);
     const colour = [...(btn?.classList || [])].find((c) => /^fi-color-[a-z]+$/.test(c))?.slice(9);
-    return stateFromIcon(icon, colour, entry?.state);
+    const fromIcon = stateFromIcon(icon, colour, entry?.state);
+    if (fromIcon) return fromIcon;
+    // No readable icon: the tooltip names the state in the panel's language.
+    const tip = btn?.getAttribute('x-tooltip') || '';
+    const m = tip.match(/content:\s*'((?:[^'\\]|\\.)*)'/);
+    return m ? stateFromLabel(m[1].replace(/\\(.)/g, '$1'), labels?.states) : null;
 }
 
 function liveLabel(card, state, labels) {
@@ -334,7 +340,7 @@ function dressCard(card, data) {
     const key = cardKey(card);
     const entry = key ? data?.servers?.[key] : null;
     const labels = data?.labels || {};
-    const state = liveState(card, entry) || entry?.state || 'unknown';
+    const state = liveState(card, entry, data?.labels) || entry?.state || 'unknown';
     const bucket = bucketOf(state);
     // Morph drops data-df-state, so the last state seen lives here, by server.
     const before = key ? fleetState.lastState.get(key) : undefined;
@@ -345,7 +351,7 @@ function dressCard(card, data) {
 
     // Pending clears once the state moves, or after 15s (a failed send).
     const pending = key ? fleetState.pending.get(key) : null;
-    if (pending && (pending.from !== state || Date.now() - pending.at > 15000)) fleetState.pending.delete(key);
+    if (pending && (pending.from !== state || Date.now() - pending.at > PENDING_MS)) fleetState.pending.delete(key);
     const pendingAt = key && fleetState.pending.has(key);
     const pendingAction = key ? fleetState.pending.get(key)?.action : null;
 
@@ -491,12 +497,13 @@ async function sendPower(btn) {
     fleetState.pending.set(key, { at: Date.now(), from: card.dataset.dfState, action });
     serverList();
     window.Livewire.dispatch('powerAction', { server: entry.id, action });
-    // A failed send leaves the state unchanged: let the button come back.
-    setTimeout(() => document.getElementById('df-fleet') && serverList(), 15500);
+    // If the state never moves, the button comes back after PENDING_MS.
+    setTimeout(() => document.getElementById('df-fleet') && serverList(), PENDING_MS + 500);
 }
 
-/* Pelican answers a power signal with a notification (and, on success, a
-   reload). Once the request that carried it returns, the button comes back. */
+/* Pelican answers a power signal with a notification. A refused or failed
+   request brings the button back at once; an accepted one keeps it sending
+   until the card's state moves (Pelican polls every 15s), PENDING_MS at most. */
 let powerHooked = false;
 function hookPowerReplies() {
     if (powerHooked || !window.Livewire?.hook) return;
@@ -504,12 +511,12 @@ function hookPowerReplies() {
     window.Livewire.hook('commit', ({ commit, succeed, fail }) => {
         const calls = commit?.calls || [];
         if (!calls.some((c) => c?.method === '__dispatch' && c?.params?.[0] === 'powerAction')) return;
-        const done = () => setTimeout(() => {
-            fleetState.pending.clear();
+        const done = (clear) => setTimeout(() => {
+            if (clear) fleetState.pending.clear();
             if (document.getElementById('df-fleet')) serverList();
         }, 0);
-        succeed?.(done);
-        fail?.(done);
+        succeed?.(() => done(false));
+        fail?.(() => done(true));
     });
 }
 
