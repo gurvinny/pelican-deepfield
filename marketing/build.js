@@ -157,8 +157,8 @@ const FEATURES = [
     ['Sky', 'A slowly turning radar star chart with roaming aurora'],
     ['Fleet', 'Every server at a glance: state, CPU, memory, storage'],
     ['Power', 'Start and stop from the card, with permission checks'],
-    ['Console', 'Telemetry deck, live readouts, instrument power keys'],
-    ['Modes', 'Dark and light, every text pair at 4.5:1 or better'],
+    ['Console', 'CPU, memory and disk gauges beside the log'],
+    ['Modes', 'Dark and light; each user keeps their own'],
 ];
 
 /* ------------------------------------------------------------- layouts */
@@ -175,7 +175,7 @@ ${sky({ seed: 11, on: '.word', first: 470, core: 560, glow: '79 216 255', step: 
 <div class="copy">
   <div class="eyebrow" style="font-size:17px"><i></i>Theme plugin for Pelican Panel</div>
   <div class="word" style="font-size:176px;margin:34px 0 30px">Deepfield</div>
-  <p class="tag" style="font-size:38px;line-height:1.35">Your servers, read like instruments<br>under a night sky.</p>
+  <p class="tag" style="font-size:38px;line-height:1.35">See what’s up, what’s down,<br>and what’s eating the RAM.</p>
   <div class="ver" style="font-size:20px;padding:12px 22px;margin-top:44px"><b></b>v${VERSION} &nbsp;·&nbsp; Pelican 1.0 rc.3+</div>
 </div>
 ${win(m, '02-console', 'server console', 'left:1150px;top:190px;width:1250px;transform:perspective(3400px) rotateY(-14deg) rotateX(2deg) rotateZ(-.6deg)')}`,
@@ -185,7 +185,7 @@ ${sky({ seed: 12, on: '.word', first: 255, core: 300, glow: '79 216 255', step: 
 <div class="copy">
   <div class="eyebrow" style="font-size:11.5px"><i></i>Theme plugin for Pelican Panel</div>
   <div class="word" style="font-size:96px;margin:20px 0 18px">Deepfield</div>
-  <p class="tag" style="font-size:21px;line-height:1.4">Your servers, read like instruments<br>under a night sky.</p>
+  <p class="tag" style="font-size:21px;line-height:1.4">See what’s up, what’s down,<br>and what’s eating the RAM.</p>
   <div class="ver" style="font-size:13px;padding:8px 15px;margin-top:28px"><b></b>v${VERSION} &nbsp;·&nbsp; MIT</div>
 </div>
 ${win(m, '02-console', 'server console', 'left:640px;top:110px;width:590px;transform:perspective(1900px) rotateY(-15deg) rotateX(2deg) rotateZ(-.6deg)')}
@@ -258,16 +258,16 @@ ${win(m, '01-servers', 'server list', 'left:610px;top:96px;width:620px')}`,
 // Hub screens after the first: one capture each with a heading and a line.
 
 const PANELS = [
-    ['02-console', 'dark', '02-console', 'server console', 'An instrument, not a log',
-        'Telemetry deck with ring gauges and a two-minute CPU and memory stream, live readouts above it, raised power keys that latch while the server changes state.'],
-    ['03-servers', 'dark', '01-servers', 'server list', 'The whole fleet at a glance',
-        'A fleet strip counts what is online, changing, offline and unavailable. Each card carries its state, CPU, memory and storage, and starts or stops its server in place.'],
-    ['04-light', 'light', '01-servers', 'server list · light', 'Daylight, derived',
-        'Light mode is built from the same tokens as dark. Every text pair clears 4.5:1, and the panel’s own switcher keeps each user’s choice.'],
-    ['05-admin', 'dark', '03-admin', 'admin', 'All three panels',
-        'Admin, app and server panels share one set of tokens, so tables, forms and menus read as one instrument.'],
-    ['06-login', 'dark', '00-login', 'sign in', 'Self-hosted type',
-        'Inter for the interface and IBM Plex Mono for readouts, both served by the plugin. No CDN and no Google Fonts round trip.'],
+    ['02-console', 'dark', '02-console', 'server console', 'Numbers beside the log',
+        'CPU, memory and disk gauges with a two-minute history beside the console. Warnings and errors are marked in the margin, and IP addresses copy on click.'],
+    ['03-servers', 'dark', '01-servers', 'server list', 'What’s down? One look.',
+        'A strip counts servers online, starting or stopping, offline and unavailable. Each card shows CPU, memory and storage against its limits, with start and stop for users allowed to use them.'],
+    ['04-light', 'light', '01-servers', 'server list · light', 'Dark or light, your call',
+        'You set the panel’s default; every user’s own toggle is kept. The console stays dark in light mode, so terminal colours still read right.'],
+    ['05-admin', 'dark', '03-admin', 'admin', 'Admin pages too',
+        'Admin, client and server pages share one look, so tables, forms and menus all match. No database migrations, no changes to Pelican’s code.'],
+    ['06-login', 'dark', '00-login', 'sign in', 'Nothing phones home',
+        'Fonts ship with the plugin. No CDN, no tracking, no requests to anyone else’s servers. Settings live in the panel and save to .env.'],
 ];
 
 // Size the tilted window to sit wholly inside the frame, centred top to bottom, right edge fixed.
