@@ -270,6 +270,15 @@ const PANELS = [
         'Inter for the interface and IBM Plex Mono for readouts, both served by the plugin. No CDN and no Google Fonts round trip.'],
 ];
 
+// Size the tilted window to sit wholly inside the frame, centred top to bottom, right edge fixed.
+// Desktop captures are 1440x900 CSS px.
+const BAR = 38, MAX_W = 1400, MAX_H = 860, RIGHT = 2410, ASPECT = 1440 / 900;
+function fit() {
+    const w = Math.round(Math.min(MAX_W, (MAX_H - BAR) * ASPECT)), h = w / ASPECT + BAR;
+    return `left:${RIGHT - w}px;top:${Math.round((HUB_H - h) / 2)}px;width:${w}px;` +
+        'transform:perspective(3400px) rotateY(-14deg) rotateX(2deg) rotateZ(-.6deg)';
+}
+
 function panel([, mode, file, label, title, body], i) {
     return page(HUB_W, HUB_H, mode, `
 ${sky({ seed: 40 + i, on: 'h2', first: 380, core: 470, glow: mode === 'dark' ? '79 216 255' : '11 106 162', step: 420 }, mode)}
@@ -278,7 +287,7 @@ ${sky({ seed: 40 + i, on: 'h2', first: 380, core: 470, glow: mode === 'dark' ? '
   <h2>${title}</h2>
   <p>${body}</p>
 </div>
-${win(mode, file, label, 'left:1010px;top:150px;width:1400px;transform:perspective(3400px) rotateY(-14deg) rotateX(2deg) rotateZ(-.6deg)')}`,
+${win(mode, file, label, fit())}`,
         `.copy{position:absolute;left:120px;top:300px;width:660px;z-index:2}
 h2{display:inline-block;font-size:62px;line-height:1.08;font-weight:620;letter-spacing:-.03em;margin:30px 0 28px}
 .copy p{font-size:25px;line-height:1.55;color:var(--ink2);font-weight:380}`);
