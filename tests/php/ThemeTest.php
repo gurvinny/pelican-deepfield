@@ -132,9 +132,9 @@ final class ThemeTest extends TestCase
 
         $this->assertSame($manifest['version'], $update['*']['version']);
         $this->assertStringEndsWith('/v'.$manifest['version'].'/deepfield.zip', $update['*']['download_url']);
-        // The feed with the checksum is a release asset, written by release.yml.
+        // Releases update through the Hub, which serves the feed and its checksum.
         $this->assertSame(
-            'https://github.com/gurvinny/pelican-deepfield/releases/latest/download/update.json',
+            'https://pelican.dev/plugins/deepfield/update.json',
             $manifest['update_url'],
         );
         $this->assertLessThanOrEqual(Plugin::SUPPORTED_API_VERSION, $manifest['api_version']);

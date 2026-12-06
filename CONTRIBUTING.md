@@ -21,10 +21,9 @@ to find that out before you write it.
   and breaks the switcher for everyone.
 - Keep `plugin.json` and `update.json` in agreement on the version. CI checks
   this on every pull request, and the release workflow refuses to publish when
-  they disagree. The released feed is not the repository copy: the release
-  workflow writes `update.json` with the archive's `sha256` and attaches it to
-  the release, and `plugin.json` reads it from `releases/latest`. The copy on
-  `main` stays for installs from before v2.0.0.
+  they disagree. Panels update through the Pelican Hub:
+  `plugin.json` reads the Hub's feed, which carries the checksum. The
+  `update.json` on `main` stays for installs from before v2.0.0.
 
 ## Testing
 
