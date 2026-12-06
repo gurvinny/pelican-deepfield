@@ -228,6 +228,35 @@ function enter(card, i) {
         fill: 'backwards',
     });
 }
+/* Pelican reloads the page once it accepts a power signal. The cards'
+   memory rides across that one reload in sessionStorage (15s at most), so
+   the grid does not replay its entrance, the state change still rings and
+   the key keeps sending until the server moves. */
+const CARRY_KEY = 'df-fleet-carry';
+const CARRY_MS = 15000;
+function carryFleet() {
+    try {
+        sessionStorage.setItem(CARRY_KEY, JSON.stringify({
+            path: location.pathname + location.search,
+            at: Date.now(),
+            shown: [...fleetState.shown],
+            last: [...fleetState.lastState],
+            pending: [...fleetState.pending],
+        }));
+    } catch { /* storage full or blocked: the reload just starts fresh */ }
+}
+(() => {
+    let carried = null;
+    try {
+        carried = JSON.parse(sessionStorage.getItem(CARRY_KEY) || 'null');
+        sessionStorage.removeItem(CARRY_KEY);
+    } catch { carried = null; }
+    if (!carried || carried.path !== location.pathname + location.search || !(Date.now() - carried.at < CARRY_MS)) return;
+    for (const k of carried.shown || []) fleetState.shown.add(k);
+    for (const [k, v] of carried.last || []) fleetState.lastState.set(k, v);
+    for (const [k, v] of carried.pending || []) fleetState.pending.set(k, v);
+})();
+
 /* A new page or tab starts fresh. Pelican also re-navigates to the same URL
    after a power signal: that keeps the cards' memory, so the grid does not
    replay its entrance and the state change still rings. */
@@ -502,6 +531,7 @@ async function sendPower(btn) {
     }
     hookPowerReplies();
     fleetState.pending.set(key, { at: Date.now(), from: card.dataset.dfState, action });
+    carryFleet();
     serverList();
     window.Livewire.dispatch('powerAction', { server: entry.id, action });
     // If the state never moves, the button comes back after PENDING_MS.
@@ -523,7 +553,10 @@ function hookPowerReplies() {
             if (document.getElementById('df-fleet')) serverList();
         }, 0);
         succeed?.(() => done(false));
-        fail?.(() => done(true));
+        fail?.(() => {
+            try { sessionStorage.removeItem(CARRY_KEY); } catch { /* nothing carried */ }
+            done(true);
+        });
     });
 }
 
