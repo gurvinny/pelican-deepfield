@@ -1,0 +1,16 @@
+# The Pelican Hub packages GitHub's source archive of a release tag, so the
+# archive must hold only what the plugin needs at runtime (the same payload as
+# scripts/build-release.sh). Tests, tooling, CI and artwork stay in the
+# repository but out of the archive.
+/.github            export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
+/marketing          export-ignore
+/screenshots        export-ignore
+/scripts            export-ignore
+/tests              export-ignore
+/package.json       export-ignore
+/package-lock.json  export-ignore
+/CODE_OF_CONDUCT.md export-ignore
+/CONTRIBUTING.md    export-ignore
+/SECURITY.md        export-ignore
