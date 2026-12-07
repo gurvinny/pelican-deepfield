@@ -81,6 +81,7 @@
     --df-glass-2:     rgb(255 255 255 / 0.7);
     --df-glass-float: rgb(255 255 255 / 0.82);
     --df-glass-solid: rgb(255 255 255 / 0.96); /* over page content, not the sky */
+    --df-glass-opaque: rgb(255 255 255);
     --df-glass-line:  rgb(255 255 255 / 0.85);
     --df-glass-edge:  rgb(13 19 34 / 0.09);
     --df-glass-hi:    inset 0 1px 0 rgb(255 255 255 / 0.9);
@@ -151,6 +152,7 @@ html.dark {
     --df-glass-2:     rgb(34 46 74 / 0.5);
     --df-glass-float: rgb(16 23 40 / 0.8);
     --df-glass-solid: rgb(16 23 40 / 0.96);
+    --df-glass-opaque: rgb(16 23 40);
     --df-glass-line:  rgb(170 190 235 / 0.13);
     --df-glass-edge:  rgb(170 190 235 / 0.13);
     --df-glass-hi:    inset 0 1px 0 rgb(255 255 255 / 0.07);
@@ -2459,12 +2461,15 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
 
 /* Tap areas: Filament's sort buttons, small icon buttons, link actions,
    toggles and badge or value remove buttons are 16 to 28px tall. An invisible
-   layer reaches at least 32px without moving anything. */
+   layer reaches at least 32px without moving anything. Left out where small
+   controls sit packed together, so one control's area would take taps meant
+   for its neighbour: table row actions (against the row's link), key-value
+   tables, repeaters and builders (their move and delete buttons). */
 @media (pointer: coarse) {
-    :is(.fi-ta-header-cell-sort-btn, .fi-select-input-value-remove-btn, .fi-badge-delete-btn, .fi-ac-icon-btn-action.fi-size-sm, #console-copy, #console-download, .fi-link, .fi-toggle, footer a, label:has(> .fi-checkbox-input)) {
+    :is(.fi-ta-header-cell-sort-btn, .fi-select-input-value-remove-btn, .fi-badge-delete-btn, .fi-ac-icon-btn-action.fi-size-sm, #console-copy, #console-download, .fi-link, .fi-toggle, footer a, label:has(> .fi-checkbox-input)):not(.fi-ta-actions *, .fi-fo-key-value *, .fi-fo-repeater *, .fi-fo-builder *) {
         position: relative;
     }
-    :is(.fi-ta-header-cell-sort-btn, .fi-select-input-value-remove-btn, .fi-badge-delete-btn, .fi-ac-icon-btn-action.fi-size-sm, #console-copy, #console-download, .fi-link, .fi-toggle, footer a, label:has(> .fi-checkbox-input))::after {
+    :is(.fi-ta-header-cell-sort-btn, .fi-select-input-value-remove-btn, .fi-badge-delete-btn, .fi-ac-icon-btn-action.fi-size-sm, #console-copy, #console-download, .fi-link, .fi-toggle, footer a, label:has(> .fi-checkbox-input)):not(.fi-ta-actions *, .fi-fo-key-value *, .fi-fo-repeater *, .fi-fo-builder *)::after {
         content: '';
         position: absolute;
         inset: -8px -4px;
@@ -2487,7 +2492,7 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
         margin: 0 -1.5rem -1.5rem;
         padding: 0.75rem 1.5rem 1.5rem;
         border-top: 1px solid var(--df-glass-edge);
-        background: var(--df-glass-solid);
+        background: var(--df-glass-opaque); /* at 0.96 the row under it still ghosted */
     }
 }
 
