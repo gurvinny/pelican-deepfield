@@ -7,6 +7,7 @@
     "category": "theme",
     "license": "MIT",
     "website": "https://github.com/gurvinny/pelican-deepfield",
+    "url": "https://github.com/gurvinny/pelican-deepfield",
     "namespace": "Gurvinny\\Deepfield",
     "class": "DeepfieldPlugin",
     "panels": [
