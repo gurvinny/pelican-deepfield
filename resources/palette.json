@@ -1,5 +1,5 @@
 {
-    "_comment": "Single source for Deepfield's Filament colour scales. DeepfieldPlugin::getThemeColors() registers these, the stylesheet reads them back as --gray-*/--primary-* variables, and tests/js/contrast.test.mjs checks every text pair Filament draws from them.",
+    "_comment": "Single source for Deepfield's Filament colour scales. DeepfieldPlugin::getThemeColors() registers these, the stylesheet reads them back as --gray-*/--primary-* variables, and ThemeTest checks every solid button Filament draws from them clears 4.5:1.",
     "gray": {
         "50": "#eef1f6", "100": "#e2e7ef", "200": "#cdd6e4", "300": "#aab6ca", "400": "#8794af",
         "500": "#5d6986", "600": "#434f6a", "700": "#2c3650", "800": "#1a2338", "900": "#0d1322", "950": "#060913"
@@ -14,7 +14,7 @@
     },
     "warning": {
         "50": "#fffbeb", "100": "#fef3c7", "200": "#fde68a", "300": "#fcd34d", "400": "#fbbf24",
-        "500": "#e19a0b", "600": "#b87406", "700": "#8a4900", "800": "#733d05", "900": "#62340b", "950": "#3a1a03"
+        "500": "#e19a0b", "600": "#a36604", "700": "#8a4900", "800": "#733d05", "900": "#62340b", "950": "#3a1a03"
     },
     "danger": {
         "50": "#fff1f1", "100": "#ffe0e0", "200": "#ffc6c6", "300": "#ff9d9d", "400": "#f87171",
@@ -22,6 +22,6 @@
     },
     "info": {
         "50": "#eef6ff", "100": "#d9eaff", "200": "#bcdbff", "300": "#8ec4ff", "400": "#7cb6ff",
-        "500": "#3b86f0", "600": "#2468d6", "700": "#1d53b0", "800": "#1e468e", "900": "#1e3d72", "950": "#152647"
+        "500": "#2a70d8", "600": "#2160c6", "700": "#1d53b0", "800": "#1e468e", "900": "#1e3d72", "950": "#152647"
     }
 }

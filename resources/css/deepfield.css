@@ -670,6 +670,11 @@ html:not(.dark) .fi-modal-close-overlay {
     background: transparent;
 }
 
+/* Stock gray-400 was 2.91:1 on a light pane. */
+.fi-ta-placeholder {
+    color: var(--df-ink-3);
+}
+
 /* Empty states had a hairline on the content and on the icon; keep one. */
 .fi-empty-state-icon-bg {
     background: var(--df-surface-2);
@@ -2289,6 +2294,11 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
 }
 .fi-select-input-placeholder {
     color: var(--df-ink-3);
+}
+/* An off toggle's gray-200 track was 1.46:1 on a light pane; its edge now
+   clears the 3:1 that controls need. */
+html:not(.dark) .fi-toggle.fi-toggle-off {
+    border-color: var(--gray-500);
 }
 .fi-checkbox-input:focus-visible,
 .fi-radio-input:focus-visible,
