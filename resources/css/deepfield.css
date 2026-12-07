@@ -627,6 +627,12 @@ html:not(.dark) .fi-modal-close-overlay {
     white-space: normal;
     overflow-wrap: anywhere;
 }
+/* Except the stats under a gauge: wrapping anywhere let the table squeeze those
+   columns to one character. They stay on one line; on a phone the table
+   scrolls sideways inside its pane. */
+.fi-ta-table td [role='progressbar'] + span {
+    white-space: nowrap;
+}
 .fi-pagination-item-btn,
 .fi-ta-filter-indicators {
     background: transparent;
