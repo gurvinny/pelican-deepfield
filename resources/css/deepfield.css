@@ -2479,9 +2479,14 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
         overflow-y: auto;
         overscroll-behavior: contain;
     }
+    /* Edge to edge across the manager's 1.5rem padding, so rows scrolling
+       under it do not show at its sides or just above the button. */
     .fi-ta-col-manager-actions-ctn {
         position: sticky;
         bottom: 0;
+        margin: 0 -1.5rem -1.5rem;
+        padding: 0.75rem 1.5rem 1.5rem;
+        border-top: 1px solid var(--df-glass-edge);
         background: var(--df-glass-solid);
     }
 }
