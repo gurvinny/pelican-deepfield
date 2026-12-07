@@ -80,6 +80,7 @@
     --df-glass:       rgb(255 255 255 / 0.62);
     --df-glass-2:     rgb(255 255 255 / 0.7);
     --df-glass-float: rgb(255 255 255 / 0.82);
+    --df-glass-solid: rgb(255 255 255 / 0.96); /* over page content, not the sky */
     --df-glass-line:  rgb(255 255 255 / 0.85);
     --df-glass-edge:  rgb(13 19 34 / 0.09);
     --df-glass-hi:    inset 0 1px 0 rgb(255 255 255 / 0.9);
@@ -149,6 +150,7 @@ html.dark {
     --df-glass:       color-mix(in oklab, var(--gray-900) 56%, transparent);
     --df-glass-2:     rgb(34 46 74 / 0.5);
     --df-glass-float: rgb(16 23 40 / 0.8);
+    --df-glass-solid: rgb(16 23 40 / 0.96);
     --df-glass-line:  rgb(170 190 235 / 0.13);
     --df-glass-edge:  rgb(170 190 235 / 0.13);
     --df-glass-hi:    inset 0 1px 0 rgb(255 255 255 / 0.07);
@@ -434,6 +436,22 @@ code, kbd, pre, samp,
     -webkit-backdrop-filter: var(--df-blur);
             backdrop-filter: var(--df-blur);
 }
+/* Below lg the sidebar is a drawer over the page, not the sky: solid, so page
+   text does not ghost through, and short of the screen edge, so the overlay
+   beside it can be tapped to close it (at 320px it covered everything). */
+@media (max-width: 1023px) {
+    .fi-sidebar {
+        max-width: calc(100vw - 3.5rem);
+        background: var(--df-glass-solid);
+    }
+}
+/* The top bar's and sidebar's blur makes each a backdrop root: a menu inside
+   one cannot blur the page below, which showed through sharp (user menu,
+   search results). */
+.fi-topbar .fi-dropdown-panel,
+.fi-sidebar .fi-dropdown-panel {
+    background: var(--df-glass-solid);
+}
 .fi-sidebar-header,
 .fi-topbar,
 .fi-topbar-ctn {
@@ -489,6 +507,10 @@ code, kbd, pre, samp,
 .fi-header-subheading,
 .fi-simple-header-subheading {
     color: var(--df-ink-2);
+}
+/* Error messages carry long unbroken tokens (class names, paths). */
+.fi-simple-header-subheading {
+    overflow-wrap: anywhere;
 }
 .fi-breadcrumbs {
     color: var(--df-ink-3);
@@ -627,8 +649,18 @@ html:not(.dark) .fi-modal-close-overlay {
     white-space: normal;
     overflow-wrap: anywhere;
 }
+/* On phones a table scrolls inside its pane anyway, so words stay whole:
+   `anywhere` let it crush a column to a letter or two ("Deepfie / ld"). On
+   wider screens it keeps the table inside the pane (an email address alone
+   pushed it 50px past at 1100). */
+@media (max-width: 639px) {
+    .fi-ta-table td .fi-ta-text,
+    .fi-ta-table td .fi-ta-text-item-label {
+        overflow-wrap: break-word;
+    }
+}
 /* Except the stats under a gauge: wrapping anywhere let the table squeeze those
-   columns to one character. They stay on one line; on a phone the table
+   columns to one character (#22). They stay on one line; on a phone the table
    scrolls sideways inside its pane. */
 .fi-ta-table td [role='progressbar'] + span {
     white-space: nowrap;
@@ -1848,6 +1880,8 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
  * Filament's, so label contrast is unchanged. */
 .fi-console-page .fi-header .fi-btn-group {
     display: inline-flex;
+    flex-wrap: wrap; /* three keys run past a 320px screen */
+    max-width: 100%;
     gap: 8px;
     padding: 0 0 3px; /* room for the keys' under-edge */
     background: transparent;
@@ -2225,6 +2259,13 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
 }
 .fi-simple-main {
     border-radius: var(--df-radius-lg);
+}
+/* On a phone the card ran edge to edge, its rounded corners cut by the screen. */
+@media (max-width: 639px) {
+    .fi-simple-main {
+        margin-inline: 0.75rem;
+        width: auto;
+    }
 }
 
 /* ---- Links, focus, scrollbars --------------------------------- */
