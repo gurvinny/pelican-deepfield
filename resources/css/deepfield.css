@@ -2451,3 +2451,73 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
     max-width: 100%;
     overflow-x: auto;
 }
+
+/* ---- Touch and small screens -------------------------------------
+ * Found by a phone audit (320 to 430px, landscape). Each rule is scoped to
+ * touch, a phone width or a short screen, so a desktop with a mouse is
+ * unchanged. */
+
+/* Tap areas: Filament's sort buttons, small icon buttons, link actions,
+   toggles and badge or value remove buttons are 16 to 28px tall. An invisible
+   layer reaches at least 32px without moving anything. */
+@media (pointer: coarse) {
+    :is(.fi-ta-header-cell-sort-btn, .fi-select-input-value-remove-btn, .fi-badge-delete-btn, .fi-ac-icon-btn-action.fi-size-sm, #console-copy, #console-download, .fi-link, .fi-toggle, footer a, label:has(> .fi-checkbox-input)) {
+        position: relative;
+    }
+    :is(.fi-ta-header-cell-sort-btn, .fi-select-input-value-remove-btn, .fi-badge-delete-btn, .fi-ac-icon-btn-action.fi-size-sm, #console-copy, #console-download, .fi-link, .fi-toggle, footer a, label:has(> .fi-checkbox-input))::after {
+        content: '';
+        position: absolute;
+        inset: -8px -4px;
+    }
+}
+
+/* A menu taller than a landscape phone (the column manager is ~470px) scrolls
+   inside itself, with its Apply button held in view at the bottom. */
+@media (max-height: 560px) {
+    .fi-dropdown-panel {
+        max-height: calc(100dvh - 1rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .fi-ta-col-manager-actions-ctn {
+        position: sticky;
+        bottom: 0;
+        background: var(--df-glass-solid);
+    }
+}
+
+/* Landscape phone: the drawer's header and footer left the links a 136px
+   strip. The whole drawer scrolls instead. */
+@media (max-width: 1023px) and (max-height: 560px) {
+    .fi-sidebar {
+        overflow-y: auto;
+    }
+    .fi-sidebar-nav {
+        flex: none;
+        overflow-y: visible;
+    }
+}
+
+@media (max-width: 639px) {
+    /* Seven profile tabs ran 792px in a 356px bar with nothing to say more
+       were there; they wrap onto a second row instead. */
+    .fi-tabs {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+    /* Labels at 10.4 to 10.9px were below a readable size on a phone. */
+    .fi-console-page .fi-small-stat-block > span > span:first-child,
+    .df-metric-k {
+        font-size: 0.6875rem;
+    }
+}
+
+/* At 320px the title bar left the server name 14px ("E."); with only CPU it
+   still cut it. Under 400px the bar shows the name alone: the readouts right
+   below the console carry every metric. */
+@media (max-width: 400px) {
+    .df-term-metrics {
+        display: none;
+    }
+}
+

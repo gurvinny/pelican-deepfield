@@ -17,6 +17,7 @@ import {
 import { stateOf } from './lib/consolelog.js';
 import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet } from './lib/fleet.js';
 import { parseReading, level, pushSample, approach, GAUGE_START, gaugeAngle, streamPoints } from './lib/telemetry.js';
+import { selectionCheckbox } from './lib/touch.js';
 
 const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
 const FRAME_MS = 1000 / 30;
@@ -1127,3 +1128,14 @@ document.addEventListener('livewire:navigated', terminalRefit);
 document.addEventListener('livewire:navigated', serverList);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
+
+/* ---- Touch: a tap beside a table's selection checkbox toggles it ---------
+ * Capture phase, so the row's own click (open the record) never sees it. */
+const coarsePointer = matchMedia('(pointer: coarse)');
+document.addEventListener('click', (e) => {
+    const box = selectionCheckbox(e.target, coarsePointer.matches);
+    if (!box) return;
+    e.preventDefault();
+    e.stopPropagation();
+    box.click();
+}, true);
