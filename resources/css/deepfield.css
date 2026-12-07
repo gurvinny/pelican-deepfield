@@ -268,6 +268,21 @@ code, kbd, pre, samp,
     -webkit-backdrop-filter: var(--df-blur);
             backdrop-filter: var(--df-blur);
 }
+/* Isolation keeps each pane's glass layer inside it, but it also traps an open
+   select list or menu inside the pane, where the next pane paints over it. The
+   pane holding an open one is lifted above its neighbours. The trigger is named:
+   a bare [aria-expanded] also matches collapsible section headers. */
+.fi-section:not(.fi-section-not-contained):has(.fi-select-input-btn[aria-expanded='true'], .fi-dropdown-trigger [aria-expanded='true']),
+.fi-ta-ctn:has(.fi-select-input-btn[aria-expanded='true'], .fi-dropdown-trigger [aria-expanded='true']),
+.fi-wi-stats-overview-stat:has(.fi-select-input-btn[aria-expanded='true'], .fi-dropdown-trigger [aria-expanded='true']),
+.fi-callout:has(.fi-select-input-btn[aria-expanded='true'], .fi-dropdown-trigger [aria-expanded='true']),
+.fi-empty-state:not(.fi-empty-state-not-contained):has(.fi-select-input-btn[aria-expanded='true'], .fi-dropdown-trigger [aria-expanded='true']),
+.fi-fieldset:not(.fi-fieldset-not-contained):has(.fi-select-input-btn[aria-expanded='true'], .fi-dropdown-trigger [aria-expanded='true']),
+.fi-tabs.fi-contained:has(.fi-select-input-btn[aria-expanded='true'], .fi-dropdown-trigger [aria-expanded='true']),
+.fi-simple-main:has(.fi-select-input-btn[aria-expanded='true'], .fi-dropdown-trigger [aria-expanded='true']),
+.fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1:has(.fi-select-input-btn[aria-expanded='true'], .fi-dropdown-trigger [aria-expanded='true']) {
+    z-index: 1;
+}
 /* Panes inside panes are already over glass: a plain tint, no second blur. */
 :is(.fi-section, .fi-ta-ctn, .fi-modal-window, .fi-fieldset) :is(.fi-section:not(.fi-section-not-contained), .fi-fieldset:not(.fi-fieldset-not-contained), .fi-ta-ctn, .fi-callout, .fi-tabs.fi-contained)::before {
     -webkit-backdrop-filter: none;
