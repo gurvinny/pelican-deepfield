@@ -454,6 +454,11 @@ code, kbd, pre, samp,
 .fi-sidebar .fi-dropdown-panel {
     background: var(--df-glass-solid);
 }
+/* Keyboard focus and in-page jumps stop below the sticky top bar instead of
+   under it (a section's collapse button scrolled behind it on phones). */
+html:has(.fi-topbar-ctn) {
+    scroll-padding-top: calc(var(--topbar-height, 3.5rem) + 0.5rem);
+}
 .fi-sidebar-header,
 .fi-topbar,
 .fi-topbar-ctn {
@@ -591,6 +596,12 @@ code, kbd, pre, samp,
     box-shadow: none;
     --tw-ring-shadow: 0 0 #0000;
     --tw-ring-offset-shadow: 0 0 #0000;
+}
+/* Except a cell of a key-value table: the field's edge rings the whole table,
+   so the focused cell draws its own edge (else nothing said which one). */
+.fi-input-wrp .fi-fo-key-value-table :is(input, textarea, .fi-input):focus-visible {
+    border-radius: var(--df-radius-sm);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--df-accent) 75%, transparent);
 }
 .fi-input-wrp-prefix,
 .fi-input-wrp-suffix {
