@@ -2,7 +2,7 @@
     "id": "deepfield",
     "name": "Deepfield",
     "author": "gurvinny",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "description": "A dark and light theme for Pelican Panel, built for people who run game servers. A slow night-sky backdrop sits behind clean, readable panes, and colour is kept for server state, so you can tell what is up or down at a glance.\n\nServer list: a strip at the top counts how many servers are online, starting or stopping, offline and unavailable. Every card shows CPU, memory and storage against its limits, and has start and stop buttons, which only appear for users with that permission. Stopping asks first.\n\nConsole: CPU, memory and disk gauges with a two-minute history next to the log, plus the address, status and power keys. Warnings and errors are marked in the margin, and IPv4 addresses copy on click. Four terminal colour schemes, including an exact Minecraft colour-code match, with optional CRT glow and scanlines.\n\nLight and dark: Deepfield sets the default, and every user's own toggle is kept. Covers the admin, client and server pages, error pages included, and works on a phone.\n\nNo tracking and no outside calls: fonts are bundled, nothing loads from a CDN. No database migrations; settings live in the panel and are saved to .env. Turn the stars down or off on slow machines, and reduced motion is honoured. Needs Pelican 1.0.0-rc.3 or newer. Open source, MIT licensed.",
     "category": "theme",
     "license": "MIT",
