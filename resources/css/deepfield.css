@@ -2396,7 +2396,10 @@ html:not(.dark) .fi-toggle.fi-toggle-off {
    hidden (no failsafe) and rise in when Livewire loads them. */
 .fi-ta-record .relative.cursor-pointer[data-df-lazy] {
     opacity: 0;
-    min-height: var(--df-card-h, auto); /* a real card's height: no jump when it loads */
+    /* A real card's height, so nothing jumps when it loads. Until a card has
+       been dressed and measured (at larger browser text every card can start
+       below the fold) about a card's height: they run 22.5-25.6rem. */
+    min-height: var(--df-card-h, 23rem);
 }
 @keyframes df-failsafe-show {
     to { opacity: 1; }
