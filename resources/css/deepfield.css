@@ -660,6 +660,22 @@ html:not(.dark) .fi-modal-close-overlay {
     .fi-ta-table td .fi-ta-text-item-label {
         overflow-wrap: break-word;
     }
+    /* A wrapping cell gave way to every one-line cell beside it: the plugins
+       table left the name and description 66px, eight lines of one word each.
+       It keeps up to 15rem (short text stays its own width) and the table
+       scrolls sideways in its pane, as it already did. A description shows
+       two lines. */
+    .fi-ta-table td .fi-ta-text {
+        width: max-content;
+        max-width: 15rem;
+    }
+    .fi-ta-table td .fi-ta-text-description {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
 }
 /* Except the stats under a gauge: wrapping anywhere let the table squeeze those
    columns to one character (#22). They stay on one line; on a phone the table
@@ -889,17 +905,20 @@ html:not(.dark) .fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs {
    whose left half is otherwise empty. Their schema cell collapses to no
    height and the tabs drop by the schema gap plus the toolbar's padding,
    centred on the 46px search field. Grid layout only: in list layout the
-   toolbar is inside the table's pane. */
+   toolbar is inside the table's pane. Only while that left half is empty:
+   Filament puts its "Group by" selects there (server sorter plugins switch
+   them on), and toolbar actions or a plugin's buttons land there too; then
+   the tabs stay above the toolbar. */
 @media (min-width: 1024px) {
-    .fi-page:has(#df-fleet):has(.fi-ta-content-grid) .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
+    .fi-page:has(#df-fleet):has(.fi-ta-content-grid):not(:has(.fi-ta-header-toolbar > .fi-ta-actions.fi-align-start > *)) .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
         position: relative;
         z-index: 3;
         height: 0;
     }
-    .fi-page:has(#df-fleet):has(.fi-ta-content-grid) .fi-sc-tabs > .fi-tabs {
+    .fi-page:has(#df-fleet):has(.fi-ta-content-grid):not(:has(.fi-ta-header-toolbar > .fi-ta-actions.fi-align-start > *)) .fi-sc-tabs > .fi-tabs {
         transform: translateY(calc(1.5rem + 0.875rem + 23px)) translateY(-50%);
     }
-    .fi-page:has(#df-fleet):has(.fi-ta-content-grid) .fi-ta-header-toolbar {
+    .fi-page:has(#df-fleet):has(.fi-ta-content-grid):not(:has(.fi-ta-header-toolbar > .fi-ta-actions.fi-align-start > *)) .fi-ta-header-toolbar {
         min-height: calc(46px + 1.75rem);
     }
 }
@@ -976,6 +995,19 @@ body[data-df-motion='0'] :is(.fi-tabs-item, .df-act)::after { display: none; }
     padding: 0;
     margin-top: 0.5rem;
     align-items: stretch;
+}
+/* Grouped grids (Filament's "Group by", which server sorter plugins switch on):
+   Filament pulls each group header out by the grid's padding so it spans the
+   pane edge to edge. The cards sit on the bare page here with no padding, so
+   that pull ran the header 24px past the scroll box and clipped the start of
+   every group name ("ames" for "Games"). The header lines up with the
+   cards, which sit inside Filament's 1rem record padding (.fi-ta-record-content). */
+.fi-ta-content-ctn .fi-ta-content.fi-ta-content-grid .fi-ta-group-header {
+    width: auto;
+    margin-inline: 1rem;
+    border: 1px solid var(--df-glass-edge);
+    border-radius: var(--df-radius-sm);
+    background: color-mix(in oklab, var(--df-glass-2) 55%, transparent);
 }
 @media (max-width: 900px) {
     .fi-ta-content-grid { grid-template-columns: minmax(0, 1fr); }
@@ -2509,12 +2541,6 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
 }
 
 @media (max-width: 639px) {
-    /* Seven profile tabs ran 792px in a 356px bar with nothing to say more
-       were there; they wrap onto a second row instead. */
-    .fi-tabs {
-        flex-wrap: wrap;
-        overflow-x: visible;
-    }
     /* Labels at 10.4 to 10.9px were below a readable size on a phone. */
     .fi-console-page .fi-small-stat-block > span > span:first-child,
     .df-metric-k {
@@ -2531,3 +2557,105 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
     }
 }
 
+
+/* Phones: a form inside a contained tab sat inside three frames (tab pane
+   24px, section 1px + 17.6px), leaving fields 70% of the screen. The pane and
+   the sections in it take less. */
+@media (max-width: 639px) {
+    .fi-sc-tabs.fi-contained .fi-sc-tabs-tab.fi-active {
+        padding: 0.875rem;
+    }
+    .fi-sc-tabs.fi-contained .fi-sc-tabs-tab .fi-section:not(.fi-section-not-contained) {
+        --df-pad-x: 0.875rem;
+    }
+}
+
+/* Phones: a tab bar is one row that scrolls sideways, as Filament's own does
+   (seven profile tabs run 792px in a 356px bar). v2.0.1 wrapped them instead;
+   the rows came out ragged (3, 3, 1) and read as broken.
+   No half-cut label in a corner, at rest or at either end:
+   - tabs snap so a whole tab starts at the left edge, and deepfield.js pads
+     the end (--df-tabs-tail) so the far end is a snap place too;
+   - a tab fades by how much of it is in view (its own view timeline), so the
+     one cut at an edge is a faint hint that more are there; whole tabs are at
+     full strength, and a bar that fits never fades;
+   - spacing is margins of at least the bar's own padding (--df-tabs-pad, read
+     by deepfield.js: 4px contained, 8px list tabs), so both ends match.
+   The bar's glass layer (::before) would scroll away with the tabs: on a
+   phone the bar is its tint alone. */
+@media (max-width: 639px) {
+    .fi-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+    }
+    .fi-tabs::-webkit-scrollbar {
+        display: none;
+    }
+    .fi-page:not(:has(#df-fleet)) .fi-tabs {
+        column-gap: 0;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: var(--df-tabs-pad, 0px);
+        padding-inline-end: calc(var(--df-tabs-pad, 0px) + var(--df-tabs-tail, 0px));
+    }
+    .fi-page:not(:has(#df-fleet)) .fi-tabs::before {
+        -webkit-backdrop-filter: none;
+                backdrop-filter: none;
+    }
+    .fi-page:not(:has(#df-fleet)) .fi-tabs-item {
+        flex: none;
+        scroll-snap-align: start;
+    }
+    .fi-page:not(:has(#df-fleet)) .fi-tabs-item ~ .fi-tabs-item {
+        margin-inline-start: max(4px, var(--df-tabs-pad, 0px));
+    }
+    @supports (animation-timeline: view()) {
+        .fi-page:not(:has(#df-fleet)) .fi-tabs-item {
+            animation: df-tab-in-view linear both;
+            animation-timeline: view(inline);
+        }
+    }
+    /* When the next tab sits wholly past the edge there is nothing to fade, so
+       the edge itself glows while tabs are hidden past it (right until the
+       end, left once scrolled). It is the bar's own background, which stays
+       put while the tabs scroll, driven by the bar's own scroll; a bar that
+       fits never glows. */
+    @supports (animation-timeline: scroll()) {
+        .fi-page:not(:has(#df-fleet)) .fi-tabs {
+            background-image:
+                linear-gradient(to left, color-mix(in oklab, var(--df-accent) calc(var(--df-tabs-more) * var(--df-tabs-glow, 34%)), transparent), transparent 22px),
+                linear-gradient(to right, color-mix(in oklab, var(--df-accent) calc(var(--df-tabs-less) * var(--df-tabs-glow, 34%)), transparent), transparent 22px);
+            animation: df-tabs-edges linear both;
+            animation-timeline: scroll(self inline);
+        }
+        /* The accent reads stronger on white glass. */
+        html:not(.dark) .fi-page:not(:has(#df-fleet)) .fi-tabs {
+            --df-tabs-glow: 26%;
+        }
+    }
+}
+@property --df-tabs-more {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+@property --df-tabs-less {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+@keyframes df-tabs-edges {
+    0% { --df-tabs-more: 1; --df-tabs-less: 0; }
+    4% { --df-tabs-less: 1; }
+    96% { --df-tabs-more: 1; }
+    100% { --df-tabs-more: 0; --df-tabs-less: 1; }
+}
+@keyframes df-tab-in-view {
+    entry 0% { opacity: 0; }
+    entry 85% { opacity: 0.2; }
+    entry 100% { opacity: 1; }
+    exit 0% { opacity: 1; }
+    exit 15% { opacity: 0.2; }
+    exit 100% { opacity: 0; }
+}

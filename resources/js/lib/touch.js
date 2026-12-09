@@ -14,3 +14,29 @@ export function selectionCheckbox(target, coarse) {
     const box = cell?.querySelector('input[type=checkbox]');
     return box && !box.disabled ? box : null;
 }
+
+/*
+ * Where a sideways-scrolling tab bar should sit to show its open tab: the tab
+ * centred, never past either end. `at` is the tab's left edge inside the bar's
+ * scrolled content; all values in CSS px.
+ */
+export function tabScrollLeft(at, tabWidth, barWidth, contentWidth) {
+    const max = Math.max(0, contentWidth - barWidth);
+    const centred = at - (barWidth - tabWidth) / 2;
+    return Math.min(max, Math.max(0, Math.round(centred)));
+}
+
+/*
+ * Room to add after a scrolling tab bar's last tab so that its far end is a
+ * snap place: scrolled all the way, a whole tab starts at the left edge
+ * instead of a cut one. `starts` are the tabs' left edges in the bar's
+ * scrolled content, `lastEnd` the last tab's right edge, `pad` the bar's
+ * inline padding, `barWidth` its client width; all CSS px. 0 when it fits.
+ */
+export function tabsTail(starts, lastEnd, pad, barWidth) {
+    for (const start of starts) {
+        const span = lastEnd + pad - (start - pad);
+        if (span <= barWidth + 0.5) return start === starts[0] ? 0 : Math.ceil(barWidth - span);
+    }
+    return 0;
+}

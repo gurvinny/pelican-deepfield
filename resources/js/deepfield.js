@@ -17,7 +17,7 @@ import {
 import { stateOf } from './lib/consolelog.js';
 import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet } from './lib/fleet.js';
 import { parseReading, level, pushSample, approach, GAUGE_START, gaugeAngle, streamPoints } from './lib/telemetry.js';
-import { selectionCheckbox } from './lib/touch.js';
+import { selectionCheckbox, tabScrollLeft, tabsTail } from './lib/touch.js';
 
 const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
 const FRAME_MS = 1000 / 30;
@@ -1139,3 +1139,56 @@ document.addEventListener('click', (e) => {
     e.stopPropagation();
     box.click();
 }, true);
+
+/* ---- Phone tab bars: whole tabs at both ends, open tab in view -----------
+ * On a phone a tab bar scrolls sideways and snaps to tab starts (see the CSS).
+ * Each bar gets --df-tabs-tail, room after the last tab so the far end is a
+ * snap place too. A page opened on a tab past the edge (?tab=, a remembered
+ * tab) scrolls the bar to it, and so does a tap on a half-shown tab. */
+const phoneWidth = matchMedia('(max-width: 639px)');
+function tabBar(bar, centre) {
+    if (bar.closest('.fi-page:has(#df-fleet)')) return;
+    const tabs = [...bar.querySelectorAll('.fi-tabs-item')];
+    if (!tabs.length) return;
+    if (!phoneWidth.matches) {
+        bar.style.removeProperty('--df-tabs-tail');
+        bar.style.removeProperty('--df-tabs-pad');
+        return;
+    }
+    const pad = parseFloat(getComputedStyle(bar).paddingLeft) || 0;
+    if (bar.style.getPropertyValue('--df-tabs-pad') !== `${pad}px`) bar.style.setProperty('--df-tabs-pad', `${pad}px`);
+    const origin = bar.getBoundingClientRect().left + bar.clientLeft - bar.scrollLeft;
+    const starts = tabs.map((t) => t.getBoundingClientRect().left - origin);
+    const lastEnd = tabs.at(-1).getBoundingClientRect().right - origin;
+    const tail = tabsTail(starts, lastEnd, pad, bar.clientWidth);
+    if (bar.style.getPropertyValue('--df-tabs-tail') !== `${tail}px`) bar.style.setProperty('--df-tabs-tail', `${tail}px`);
+    const open = centre && (typeof centre === 'object' ? centre : bar.querySelector('.fi-tabs-item.fi-active'));
+    if (open && bar.scrollWidth > bar.clientWidth) {
+        const at = open.getBoundingClientRect().left - origin;
+        bar.scrollTo({ left: tabScrollLeft(at, open.offsetWidth, bar.clientWidth, bar.scrollWidth), behavior: centre === true ? 'instant' : 'smooth' });
+    }
+}
+function tabBars(centre) {
+    for (const bar of document.querySelectorAll('.fi-tabs')) tabBar(bar, centre);
+}
+// Filament marks the open tab once Alpine has run: measure after that.
+const tabBarsSoon = (centre) => requestAnimationFrame(() => requestAnimationFrame(() => tabBars(centre)));
+document.addEventListener('alpine:initialized', () => tabBarsSoon(true));
+window.addEventListener('load', () => tabBarsSoon(true));
+document.addEventListener('livewire:navigated', () => tabBarsSoon(true));
+phoneWidth.addEventListener('change', () => tabBarsSoon(true));
+let tabResize = 0;
+window.addEventListener('resize', () => {
+    clearTimeout(tabResize);
+    tabResize = setTimeout(() => tabBars(false), 150);
+}, { passive: true });
+document.addEventListener('click', (e) => {
+    const tab = e.target.closest?.('.fi-tabs-item');
+    const bar = tab?.closest('.fi-tabs');
+    if (bar) requestAnimationFrame(() => tabBar(bar, tab));
+});
+// A Livewire update can re-render a bar (list tabs, a saved form): measure again.
+document.addEventListener('livewire:init', () => {
+    window.Livewire?.hook?.('commit', ({ succeed }) => succeed(() => tabBarsSoon(false)));
+});
+if (window.Livewire?.hook) window.Livewire.hook('commit', ({ succeed }) => succeed(() => tabBarsSoon(false)));
