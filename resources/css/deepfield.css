@@ -1199,7 +1199,9 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-
    right. Pelican's power menu (restart, kill) moves to the action row. */
 .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) {
     display: grid;
-    grid-template-columns: 30px minmax(0, max-content) auto minmax(0, 1fr) auto;
+    /* The icon column grows with the icon: at 2x browser text a fixed 30px
+       left it over the first letters of the name. */
+    grid-template-columns: minmax(30px, max-content) minmax(0, max-content) auto minmax(0, 1fr) auto;
     grid-template-areas: 'icon name power . status' 'icon kind kind kind status';
     grid-template-rows: auto 1fr;
     column-gap: 13px;
@@ -1312,9 +1314,10 @@ html[data-df-paused] .df-status-dot { animation-play-state: paused; }
 }
 .df-meter-head {
     display: flex;
+    flex-wrap: wrap; /* at larger browser text the percent drops under the name instead of over it */
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 2px 6px;
     margin-bottom: 13px;
 }
 .df-meter-name {
@@ -2476,11 +2479,18 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
 .fi-simple-main .fi-sc-actions:has(> * a.fi-btn),
 .fi-simple-main .fi-ac:has(> a.fi-btn) {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    /* Side by side while each fits its label; they wrap on a narrow card or at
+       larger browser text (three in one row ran their labels into each other). */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
     gap: 0.75rem;
 }
 .fi-simple-main a.fi-btn { justify-content: center; }
+
+/* An image entry shrunk by a narrow column keeps its shape (Filament gives
+   it a height and lets the width give way: an egg's picture drew 91x150). */
+img.fi-sc-image {
+    object-fit: contain;
+}
 
 /* Filament's mobile sidebar toggle grows from 20px to 44px once Alpine
    starts, pushing the page down: hold its final height from the start. */
