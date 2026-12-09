@@ -2587,7 +2587,9 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
    - a tab fades by how much of it is in view (its own view timeline), so the
      one cut at an edge is a faint hint that more are there; whole tabs are at
      full strength, and a bar that fits never fades. The fade is steep (to
-     0.15 by 98% in view): a long tab cut 6px read as whole at 0.77;
+     0.15 by 98% in view): a long tab cut 6px read as whole at 0.77. The
+     timeline's inset is 0, the bar's own edges: its default (the scroll
+     padding) dimmed a whole tab ending in the padding to 0.5;
    - spacing is margins of at least the bar's own padding (--df-tabs-pad, read
      by deepfield.js: 4px contained, 8px list tabs), so both ends match.
    The bar's glass layer (::before) would scroll away with the tabs: on a
@@ -2622,7 +2624,7 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
     @supports (animation-timeline: view()) {
         .fi-page:not(:has(#df-fleet)) .fi-tabs-item {
             animation: df-tab-in-view linear both;
-            animation-timeline: view(inline);
+            animation-timeline: view(inline 0px);
         }
     }
     /* When the next tab sits wholly past the edge there is nothing to fade, so

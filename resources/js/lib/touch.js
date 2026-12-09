@@ -31,9 +31,13 @@ export function tabScrollLeft(at, tabWidth, barWidth, contentWidth) {
  * snap place: scrolled all the way, a whole tab starts at the left edge
  * instead of a cut one. `starts` are the tabs' left edges in the bar's
  * scrolled content, `lastEnd` the last tab's right edge, `pad` the bar's
- * inline padding, `barWidth` its client width; all CSS px. 0 when it fits.
+ * inline padding, `barWidth` its client width; all CSS px. 0 when every tab
+ * is inside the bar, even if its end padding runs over (two tabs on the
+ * webhooks page got a 176px tail for 2px of padding).
  */
 export function tabsTail(starts, lastEnd, pad, barWidth) {
+    // Every tab inside the bar (only the end padding runs over): nothing to scroll to.
+    if (lastEnd <= barWidth + 0.5) return 0;
     for (const start of starts) {
         const span = lastEnd + pad - (start - pad);
         if (span <= barWidth + 0.5) return start === starts[0] ? 0 : Math.ceil(barWidth - span);
