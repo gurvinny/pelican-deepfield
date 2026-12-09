@@ -2323,10 +2323,14 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
     outline: 2px solid color-mix(in oklab, var(--df-accent) 80%, transparent);
     outline-offset: 2px;
 }
-/* Buttons, tabs and nav items take the halo instead of a hard outline. */
+/* Buttons, tabs and nav items take the halo instead of a hard outline. It
+   must win over any box-shadow a component sets: the open nav item and tab,
+   gray buttons (.fi-btn:not(.fi-outlined):not(.fi-color)) and the light
+   power keys all outrank this selector, and keyboard focus showed nothing
+   on them. */
 :is(.fi-btn, .fi-icon-btn, .fi-tabs-item, .fi-sidebar-item-btn, .fi-dropdown-list-item, .fi-link, .fi-pagination-item-btn):focus-visible {
     outline: none;
-    box-shadow: var(--df-focus);
+    box-shadow: var(--df-focus) !important;
 }
 .fi-user-menu-trigger:focus-visible,
 .fi-user-menu-trigger:focus-visible .fi-avatar {
