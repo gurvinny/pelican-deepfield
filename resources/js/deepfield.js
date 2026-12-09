@@ -1153,10 +1153,14 @@ function tabBar(bar, centre) {
     if (!phoneWidth.matches) {
         bar.style.removeProperty('--df-tabs-tail');
         bar.style.removeProperty('--df-tabs-pad');
+        bar.style.removeProperty('--df-tabs-max');
         return;
     }
     const pad = parseFloat(getComputedStyle(bar).paddingLeft) || 0;
     if (bar.style.getPropertyValue('--df-tabs-pad') !== `${pad}px`) bar.style.setProperty('--df-tabs-pad', `${pad}px`);
+    // No tab wider than the bar (a long label at larger text): it could never sit whole.
+    const max = `${Math.max(0, Math.floor(bar.clientWidth - 2 * pad))}px`;
+    if (bar.style.getPropertyValue('--df-tabs-max') !== max) bar.style.setProperty('--df-tabs-max', max);
     const origin = bar.getBoundingClientRect().left + bar.clientLeft - bar.scrollLeft;
     const starts = tabs.map((t) => t.getBoundingClientRect().left - origin);
     const lastEnd = tabs.at(-1).getBoundingClientRect().right - origin;

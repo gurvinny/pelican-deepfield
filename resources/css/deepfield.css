@@ -2680,6 +2680,12 @@ img.fi-sc-image {
     .fi-page:not(:has(#df-fleet)) .fi-tabs-item {
         flex: none;
         scroll-snap-align: start;
+        max-width: var(--df-tabs-max, none); /* the bar's width less its padding (deepfield.js) */
+    }
+    .fi-page:not(:has(#df-fleet)) .fi-tabs-item .fi-tabs-item-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .fi-page:not(:has(#df-fleet)) .fi-tabs-item ~ .fi-tabs-item {
         margin-inline-start: max(4px, var(--df-tabs-pad, 0px));
