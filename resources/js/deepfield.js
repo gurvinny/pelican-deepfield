@@ -15,7 +15,7 @@ import {
     FIRST_METEOR_MS, nextMeteorDelay, makeMeteor, meteorAt,
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
-import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet } from './lib/fleet.js';
+import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet, groupOf } from './lib/fleet.js';
 import { parseReading, level, pushSample, approach, GAUGE_START, gaugeAngle, streamPoints } from './lib/telemetry.js';
 import { selectionCheckbox, tabScrollLeft, tabsTail } from './lib/touch.js';
 
@@ -340,7 +340,7 @@ function activeGroup() {
     } catch {
         tab = null;
     }
-    return tab === 'other' || tab === 'all' ? tab : (document.querySelector('.fi-page .fi-tabs') ? 'my' : 'all');
+    return groupOf(tab, location.search, !!document.querySelector('.fi-page .fi-tabs'));
 }
 
 function dressGauges(card, labels) {

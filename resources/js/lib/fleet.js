@@ -136,6 +136,19 @@ export function readGauge({ label = '', now, max, locale } = {}) {
     return { ...base, value: m ? m[1] : usedText.trim(), unit: labelUnit, capacity: unlimited ? null : limitText.trim() };
 }
 
+/* The ownership group the server list shows: Livewire's activeTab once the
+   component is up; before that, the ?tab= it reads its tab from (else at
+   boot a page opened on All Servers counted My Servers, found none, hid the
+   fleet strip and showed it again a moment later: the list jumped 84px);
+   then My Servers when the list has tabs, All when it has none. */
+export function groupOf(livewireTab, search, hasTabs) {
+    const ok = (t) => t === 'my' || t === 'other' || t === 'all';
+    if (ok(livewireTab)) return livewireTab;
+    const q = new URLSearchParams(search || '').get('tab');
+    if (ok(q)) return q;
+    return hasTabs ? 'my' : 'all';
+}
+
 /* Count the servers of one ownership group by bucket. `live` maps a server
    key to the bucket its card shows now and wins over the page-load bucket. */
 export function tallyFleet(servers, group, live = new Map()) {
