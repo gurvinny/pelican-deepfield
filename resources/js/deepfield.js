@@ -628,7 +628,7 @@ const LEVEL_VAR = { ok: '--df-ok', warn: '--df-warn', bad: '--df-bad', idle: '--
    when it does. Checked once a second with the readings. */
 function recheckDeck() {
     const pc = tele.el?.parentElement;
-    if (!pc || !matchMedia('(min-width: 1280px)').matches) return;
+    if (!pc || !matchMedia('(min-width: 80rem)').matches) return;
     const at = `${Math.round(pc.getBoundingClientRect().top + window.scrollY)}:${window.innerHeight}`;
     if (at === tele.deckAt) return;
     fillDeck();
@@ -700,7 +700,7 @@ function fillDeck() {
     const pc = tele.el?.parentElement;
     if (!pc) return;
     pc.style.removeProperty('--df-deck-fill');
-    if (!matchMedia('(min-width: 1280px)').matches) return;
+    if (!matchMedia('(min-width: 80rem)').matches) return;
     const r = pc.getBoundingClientRect();
     tele.deckAt = `${Math.round(r.top + window.scrollY)}:${window.innerHeight}`;
     const fill = Math.floor(window.innerHeight - (r.top + window.scrollY) - spaceBelow(pc));
@@ -1145,7 +1145,7 @@ document.addEventListener('click', (e) => {
  * Each bar gets --df-tabs-tail, room after the last tab so the far end is a
  * snap place too. A page opened on a tab past the edge (?tab=, a remembered
  * tab) scrolls the bar to it, and so does a tap on a half-shown tab. */
-const phoneWidth = matchMedia('(max-width: 639px)');
+const phoneWidth = matchMedia('(max-width: 39.9375rem)');
 function tabBar(bar, centre) {
     if (bar.closest('.fi-page:has(#df-fleet)')) return;
     const tabs = [...bar.querySelectorAll('.fi-tabs-item')];
