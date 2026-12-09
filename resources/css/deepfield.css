@@ -694,6 +694,15 @@ html:not(.dark) .fi-modal-close-overlay {
         overflow: hidden;
     }
 }
+/* With several long columns at once (a name, an email, a node, an address)
+   wrapping gave every one of them one word a line in 50px. A text cell keeps
+   its own width or 10rem, whichever is less; the table scrolls in its pane.
+   calc-size() where the browser has it; elsewhere cells wrap as before. */
+@supports (min-width: calc-size(max-content, size)) {
+    .fi-ta-table td .fi-ta-text {
+        min-width: calc-size(max-content, min(size, 10rem));
+    }
+}
 /* Wider screens squeezed the same way once a sidebar narrowed the pane: at
    768 and 1100 the plugins description got 58px, twelve lines of one word.
    A cell with a description keeps 15rem; the table scrolls in its pane. */
@@ -942,6 +951,10 @@ html:not(.dark) .fi-page:has(#df-fleet) .fi-sc-tabs > .fi-tabs {
     }
     .fi-page:has(#df-fleet):has(.fi-ta-content-grid):not(:has(.fi-ta-header-toolbar > .fi-ta-actions.fi-align-start > *)) .fi-sc-tabs > .fi-tabs {
         transform: translateY(calc(1.5rem + 0.875rem + 23px)) translateY(-50%);
+        /* Clear of the search field (20rem) on the right: long labels (a
+           translation) ran the tabs over it and took its taps. They shorten
+           with an ellipsis instead. */
+        max-width: calc(100% - 23rem);
     }
     .fi-page:has(#df-fleet):has(.fi-ta-content-grid):not(:has(.fi-ta-header-toolbar > .fi-ta-actions.fi-align-start > *)) .fi-ta-header-toolbar {
         min-height: calc(46px + 1.75rem);
@@ -1314,10 +1327,12 @@ html[data-df-paused] .df-status-dot { animation-play-state: paused; }
 .fi-ta-record .flex.justify-between.text-center.items-center .fi-ta-text > .flex {
     gap: 0;
 }
-/* A soft halo in the glass colour keeps the heading and the reading clear of
-   the card picture (a unit sat on a red picture at 1.6:1 in light mode). */
+/* A soft halo in the glass colour keeps the heading, the reading and the
+   state clear of the card picture (a unit sat on a red picture at 1.6:1, the
+   state on a green one at 4.1:1, in light mode). */
 .df-meter-head > *,
-.df-value > * {
+.df-value > *,
+.df-status {
     text-shadow: 0 0 2px var(--df-void), 0 0 6px var(--df-void), 0 0 10px var(--df-void);
 }
 .df-meter-head {
@@ -1597,6 +1612,18 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
     .df-act-icon { width: 14px; }
 }
 @media (max-width: 21.875rem) {
+    /* Three rows: a long name had 109px beside the power menu and the state,
+       and the egg and address about 100px (four lines for a plain address at
+       1.5x text). The name runs up to the power menu, the egg line takes the
+       width, the state sits under it, clear of the card picture. */
+    .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-1 > .flex.items-center:not(.justify-between) {
+        grid-template-areas: 'icon name name name power' 'icon kind kind kind kind' 'icon status status status status';
+        grid-template-rows: auto auto auto;
+    }
+    .df-status {
+        justify-self: start;
+        padding-top: 4px;
+    }
     .df-reading { font-size: 21px; }
     .df-meter-pct { display: none; }
     .fi-ta-record .flex.justify-between.text-center.items-center { gap: 10px; }
