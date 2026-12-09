@@ -677,6 +677,14 @@ html:not(.dark) .fi-modal-close-overlay {
         overflow: hidden;
     }
 }
+/* Wider screens squeezed the same way once a sidebar narrowed the pane: at
+   768 and 1100 the plugins description got 58px, twelve lines of one word.
+   A cell with a description keeps 15rem; the table scrolls in its pane. */
+@media (min-width: 640px) {
+    .fi-ta-table td .fi-ta-text-has-descriptions {
+        min-width: 15rem;
+    }
+}
 /* Except the stats under a gauge: wrapping anywhere let the table squeeze those
    columns to one character (#22). They stay on one line; on a phone the table
    scrolls sideways inside its pane. */
@@ -2578,7 +2586,8 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
      the end (--df-tabs-tail) so the far end is a snap place too;
    - a tab fades by how much of it is in view (its own view timeline), so the
      one cut at an edge is a faint hint that more are there; whole tabs are at
-     full strength, and a bar that fits never fades;
+     full strength, and a bar that fits never fades. The fade is steep (to
+     0.15 by 98% in view): a long tab cut 6px read as whole at 0.77;
    - spacing is margins of at least the bar's own padding (--df-tabs-pad, read
      by deepfield.js: 4px contained, 8px list tabs), so both ends match.
    The bar's glass layer (::before) would scroll away with the tabs: on a
@@ -2653,9 +2662,9 @@ html:not(.dark) .fi-simple-main a.fi-btn svg {
 }
 @keyframes df-tab-in-view {
     entry 0% { opacity: 0; }
-    entry 85% { opacity: 0.2; }
+    entry 98% { opacity: 0.15; }
     entry 100% { opacity: 1; }
     exit 0% { opacity: 1; }
-    exit 15% { opacity: 0.2; }
+    exit 2% { opacity: 0.15; }
     exit 100% { opacity: 0; }
 }
