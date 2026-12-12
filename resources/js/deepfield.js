@@ -1,18 +1,19 @@
 /*
  * Deepfield body module: the Observatory sky and small panel extras.
  *
- * The theme's body hook places #df-aurora (a CSS field of colour that roams
- * slowly behind everything), #df-nebula (an optional static haze) and
+ * The theme's body hook places #df-aurora (a CSS field of colour this module
+ * moves a few steps a second, slowly, behind everything), #df-nebula (an optional static haze) and
  * #df-starfield: a radar-style chart centred on the viewport, its rings and
  * radials turning slowly by the wall clock, stars turning a little faster,
  * and a faint shooting star now and then (dark mode only: in light mode they
- * read as rendering faults). ~30 fps, paused while the tab is hidden, frozen
+ * read as rendering faults). 6 fps, 30 while a meteor crosses, paused while the tab is hidden, frozen
  * when motion is reduced.
  */
 import { parseSettings, motionAllowed, withSuffix } from './lib/settings.js';
 import {
     starCount, makeStars, mulberry32, place, rotationAt, chart, twinkle,
     FIRST_METEOR_MS, nextMeteorDelay, makeMeteor, meteorAt,
+    auroraAt, AURORA_STEP_MS, skyFrameMs,
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
 import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet, groupOf } from './lib/fleet.js';
@@ -21,7 +22,9 @@ import { drawTelemetry } from './teledraw.js';
 import { selectionCheckbox, tabScrollLeft, tabsTail } from './lib/touch.js';
 
 const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
-const FRAME_MS = 1000 / 30;
+// The telemetry pane: 20 fps is smooth for 1 px a second of line drift and
+// for the gauges' springs, and a third less drawing than 30.
+const TELE_FRAME_MS = 1000 / 20;
 
 const sky = {
     stars: [], raf: 0, last: 0, w: 0, h: 0, dpr: 1, haze: null, stage: null, settings: null,
@@ -132,7 +135,7 @@ function draw(now) {
 
 function loop(ms) {
     sky.raf = requestAnimationFrame(loop);
-    if (ms - sky.last < FRAME_MS) return;
+    if (ms - sky.last < skyFrameMs(!!sky.meteor)) return;
     sky.last = ms;
     draw(ms);
 }
@@ -140,6 +143,19 @@ function loop(ms) {
 function stop() {
     if (sky.raf) cancelAnimationFrame(sky.raf);
     sky.raf = 0;
+    clearInterval(sky.auroraTimer);
+    sky.auroraTimer = 0;
+}
+
+/* The aurora drifts on a timer, a few steps a second, not a CSS animation:
+   only a step makes the browser redraw (and re-blur the glass above it). */
+function startAurora() {
+    const el = document.getElementById('df-aurora');
+    if (!el) return;
+    if (still()) { el.style.removeProperty('transform'); return; }
+    const step = () => { el.style.transform = auroraAt(Date.now()); };
+    step();
+    sky.auroraTimer = setInterval(step, AURORA_STEP_MS);
 }
 
 function build() {
@@ -165,6 +181,7 @@ function build() {
     sky.nextMeteor = now + FIRST_METEOR_MS;
     drawHaze();
     draw(now);
+    if (!document.hidden) startAurora();
     if (!still() && !document.hidden) sky.raf = requestAnimationFrame(loop);
 }
 
@@ -176,7 +193,7 @@ window.addEventListener('resize', () => {
         if (window.innerWidth !== sky.w || window.innerHeight !== sky.h) build();
     }, 150);
 }, { passive: true });
-// Hidden tab: stop the canvas, and pause the CSS aurora and status lights.
+// Hidden tab: stop the canvas and the aurora, and pause the status lights.
 document.addEventListener('visibilitychange', () => {
     document.documentElement.toggleAttribute('data-df-paused', document.hidden);
     if (document.hidden) stop();
@@ -826,7 +843,7 @@ function hoverTele(e) {
 
 function teleLoop(ms) {
     tele.raf = requestAnimationFrame(teleLoop);
-    if (ms - tele.last < FRAME_MS) return;
+    if (ms - tele.last < TELE_FRAME_MS) return;
     const dt = tele.last ? ms - tele.last : null;
     tele.last = ms;
     if (ms - tele.read > 1000) { tele.read = ms; sample(ms); }

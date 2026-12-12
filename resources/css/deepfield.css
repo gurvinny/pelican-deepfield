@@ -199,7 +199,7 @@ body {
     pointer-events: none;
 }
 /* Aurora: blurred fields of azure, violet, magenta, rose and a little green
-   that roam the whole sky on a 95s cycle, behind the glass. Strength from
+   that roam the whole sky on a 95s cycle (driven by deepfield.js), behind the glass. Strength from
    --df-aurora-k (lower in light mode). The gradients fade to nothing on
    their own; a blur filter here cost two thirds of the frame rate on
    software rendering, so there is none. */
@@ -214,16 +214,11 @@ body {
         radial-gradient(ellipse 29% 40% at 80% 86%, rgb(var(--df-aurora-3) / calc(0.18 * var(--df-aurora-k))), transparent 75%),
         radial-gradient(ellipse 35% 25% at 24% 95%, rgb(var(--df-aurora-4) / calc(0.11 * var(--df-aurora-k))), transparent 75%),
         radial-gradient(ellipse 38% 15% at 55% 15%, rgb(var(--df-aurora-5) / calc(0.065 * var(--df-aurora-k))), transparent 75%);
+    /* deepfield.js steps it along its 95 s drift a few times a second
+       (auroraAt): a CSS animation redrew, and re-blurred, every frame. */
     will-change: transform;
-    animation: df-aurora 95s ease-in-out infinite alternate;
 }
-@keyframes df-aurora {
-    0%   { transform: translate(-5%, -4%) rotate(-8deg) scale(1); }
-    45%  { transform: translate(4%, 6%) rotate(5deg) scale(1.06); }
-    100% { transform: translate(7%, -3%) rotate(15deg) scale(1.1); }
-}
-html[data-df-paused] #df-aurora { animation-play-state: paused; }
-body[data-df-motion='0'] #df-aurora { animation: none; will-change: auto; }
+body[data-df-motion='0'] #df-aurora { will-change: auto; }
 #df-nebula    { z-index: 0; }
 #df-starfield { z-index: 1; opacity: 0.82; }
 html:not(.dark) #df-starfield { opacity: 0.7; }

@@ -120,3 +120,32 @@ export function meteorAt(m, now) {
     const y = m.y + p * 95;
     return { x, y, tx: x - m.length, ty: y - m.length * 0.56, alpha: Math.sin(p * Math.PI) * 0.32 };
 }
+
+/* Aurora drift: the path the CSS keyframes took (95 s, ease-in-out each way,
+   back and forth), as a transform set on a timer. A CSS animation makes the
+   browser draw every frame, re-blurring every glass pane above the aurora;
+   stepping it a few times a second looks the same and costs a fraction. */
+export const AURORA_MS = 95000;
+export const AURORA_STEP_MS = 250;
+const AURORA = [
+    { at: 0, x: -5, y: -4, r: -8, s: 1 },
+    { at: 0.45, x: 4, y: 6, r: 5, s: 1.06 },
+    { at: 1, x: 7, y: -3, r: 15, s: 1.1 },
+];
+const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
+const round = (v) => Math.round(v * 1e4) / 1e4;
+export function auroraAt(ms) {
+    const p = (((ms % (2 * AURORA_MS)) + 2 * AURORA_MS) % (2 * AURORA_MS)) / AURORA_MS;
+    const f = p <= 1 ? p : 2 - p;
+    const i = f < AURORA[1].at ? 0 : 1;
+    const a = AURORA[i], b = AURORA[i + 1];
+    const t = ease((f - a.at) / (b.at - a.at));
+    const v = (k) => round(a[k] + (b[k] - a[k]) * t);
+    return `translate(${v('x')}%, ${v('y')}%) rotate(${v('r')}deg) scale(${v('s')})`;
+}
+
+/* The star field redraws at 30 fps only while a meteor crosses; the twinkle
+   (a 14 s swell) and the turn of the chart need no more than 6. */
+export function skyFrameMs(meteor) {
+    return meteor ? 1000 / 30 : 1000 / 6;
+}
