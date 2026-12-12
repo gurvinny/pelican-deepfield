@@ -202,3 +202,11 @@ export function gaugeModel(reading, unit) {
     if (!limited) return { fill: null, number: formatBytes(used), sub: formatBytes(used) + ' / no limit' };
     return { fill: fraction, number: Math.round(fraction * 100) + '%', sub: formatBytes(used) + ' / ' + formatBytes(limit) };
 }
+
+/* Which I/O bands have data. Without Pelican's ServerStats (older panels)
+   neither does; a frame whose disk_io is null comes from Wings before
+   beta28. No frame yet (server just started, or offline) is not absence. */
+export function ioAbsent(hasStats, latest) {
+    if (!hasStats) return { net: true, io: true };
+    return { net: false, io: latest != null && (latest.read == null || latest.write == null) };
+}

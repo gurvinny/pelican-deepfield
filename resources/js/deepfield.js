@@ -16,7 +16,7 @@ import {
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
 import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet, groupOf } from './lib/fleet.js';
-import { parseReading, level, pushSample, approach, GAUGE_START, gaugeAngle, streamPoints } from './lib/telemetry.js';
+import { parseReading, level, pushSample, approach, GAUGE_START, gaugeAngle, streamPoints, rates, gaugeModel, ioAbsent } from './lib/telemetry.js';
 import { selectionCheckbox, tabScrollLeft, tabsTail } from './lib/touch.js';
 
 const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
@@ -612,12 +612,19 @@ document.addEventListener('pointermove', (e) => {
  * each new reading, over a streaming chart of CPU and memory for the last
  * two minutes that scrolls continuously. Readings come from the stat spans
  * Pelican's console script keeps current (#server-stat-*), sampled once a
- * second. With motion reduced it redraws once per sample instead. */
+ * second. With motion reduced it redraws once per sample instead.
+ * Network and disk I/O come from Pelican's window.ServerStats (rc.4 and
+ * later): there is no public accessor for its stored history, so each second
+ * the newest raw frame is read with latest() and its running totals turned
+ * into rates here. Without ServerStats both bands read "not reported". */
+const IO_KEYS = ['rx', 'tx', 'read', 'write'];
+const freshHistory = () => ({ cpu: [], memory: [], rx: [], tx: [], read: [], write: [] });
 const tele = {
     el: null, canvas: null, ctx: null, raf: 0, last: 0, read: 0, w: 0, h: 0, dpr: 1, poll: 0,
     shown: { cpu: null, memory: null, disk: null },
     target: { cpu: null, memory: null, disk: null },
-    readings: {}, history: { cpu: [], memory: [] }, state: null,
+    readings: {}, history: freshHistory(), state: null,
+    frame: null, absent: { net: true, io: true }, springs: {}, scales: {}, model: null,
 };
 const WINDOW_MS = 120000;
 const GAUGES = [['cpu', 'CPU'], ['memory', 'Memory'], ['disk', 'Disk']];
@@ -656,6 +663,7 @@ function sample(now) {
     const wall = Date.now();
     pushSample(tele.history.cpu, wall, tele.target.cpu, WINDOW_MS);
     pushSample(tele.history.memory, wall, tele.target.memory, WINDOW_MS);
+    sampleIO(wall);
     document.querySelector('.console-wrapper > .df-term-bar')?.__dfUpdate?.();
     const status = text('server-stat-status').trim();
     tele.state = stateOf(status) || null;
@@ -664,6 +672,38 @@ function sample(now) {
         label.textContent = status || 'Standby';
         label.dataset.state = tele.state || 'idle';
     }
+    tele.model = {
+        state: tele.state,
+        gauges: {
+            cpu: gaugeModel(tele.readings.cpu, 'pct'),
+            memory: gaugeModel(tele.readings.memory, 'bytes'),
+            disk: gaugeModel(tele.readings.disk, 'bytes'),
+        },
+        history: tele.history,
+        absent: tele.absent,
+    };
+}
+
+/* One rate point per new Wings frame. A total that went backwards is kept as
+   a null point so the line breaks there instead of joining across it. */
+function sampleIO(wall) {
+    const stats = window.ServerStats;
+    const has = typeof stats?.latest === 'function';
+    let latest = null;
+    try { latest = has ? stats.latest() : null; } catch { latest = null; }
+    tele.absent = ioAbsent(has, latest);
+    if (latest && Number.isFinite(latest.t) && latest.t !== tele.frame?.t) {
+        const prev = tele.frame;
+        tele.frame = latest;
+        if (prev) {
+            for (const key of IO_KEYS) {
+                const { v } = rates([{ t: prev.t, v: prev[key] }, { t: latest.t, v: latest[key] }])[1];
+                if (v == null) tele.history[key].push({ t: latest.t, v: null });
+                pushSample(tele.history[key], latest.t, v, WINDOW_MS);
+            }
+        }
+    }
+    for (const key of IO_KEYS) pushSample(tele.history[key], wall, null, WINDOW_MS);
 }
 
 /* What the page lays out under an element: each ancestor's bottom padding
@@ -928,8 +968,17 @@ function stopTele() {
 function startTele() {
     stopTele();
     const el = document.getElementById('df-telemetry');
-    if (el !== tele.el) tele.history = { cpu: [], memory: [] };
+    if (el !== tele.el) {
+        // Another server (Livewire navigate): nothing from the last one carries over.
+        tele.history = freshHistory();
+        tele.frame = null;
+        tele.springs = {};
+        tele.scales = {};
+        tele.model = null;
+    }
     tele.el = el;
+    // Read-only handle for the bench (no global).
+    if (el) el.__dfTele = tele;
     tele.canvas = el?.querySelector('canvas');
     if (!tele.canvas || document.hidden) return;
     fillDeck();
