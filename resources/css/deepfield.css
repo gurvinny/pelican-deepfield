@@ -1721,15 +1721,7 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
     border-radius: var(--df-radius-lg);
     box-shadow: var(--df-glass-hi), var(--df-shadow);
 }
-.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block))::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    -webkit-backdrop-filter: var(--df-blur);
-            backdrop-filter: var(--df-blur);
-}
+/* No backdrop blur here either: see .df-tele below. */
 /* Filament wraps each block in a grid cell and pads the widget; the panel
    is the schema grid itself, flush, its cells auto-placed. */
 .fi-console-page .fi-wi-stats-overview,
@@ -1908,16 +1900,9 @@ body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\
     border-radius: var(--df-radius-lg);
     box-shadow: var(--df-glass-hi), var(--df-shadow);
 }
-.df-tele::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    -webkit-backdrop-filter: var(--df-blur);
-            backdrop-filter: var(--df-blur);
-}
+/* No backdrop blur on the live panes (telemetry, readouts): their content
+   redraws many times a second, and on some GPUs each partial redraw re-blurs
+   a strip and leaves a light seam flashing at its edge. The tint stays. */
 .fi-console-page .fi-page-content > #df-telemetry {
     min-height: clamp(30rem, 22rem + 22cqi, 38rem);
 }
