@@ -25,7 +25,7 @@ export function drawTelemetry(ctx, size, model, view, css) {
     const W = size.w;
     const H = size.h;
     ctx.clearRect(0, 0, W, H);
-    if (W < 120 || H < 120 || !model) return;
+    if (W < 120 || H < 120 || !model) return { plots: [] };
     const colour = (name) => css(name) || FALLBACK[name] || '#888';
     const d = {
         ctx, W, H, view, colour,
@@ -34,6 +34,7 @@ export function drawTelemetry(ctx, size, model, view, css) {
         fs: (k) => Math.max(10, Math.min(W, 520) * k),
         off: model.state === 'offline',
         now: view.now,
+        plots: [],
     };
     const sp = view.springs;
     const aliveTarget = d.off ? 0.35 : 1;
@@ -121,6 +122,7 @@ export function drawTelemetry(ctx, size, model, view, css) {
     ctx.fillText(tHover != null ? `−${Math.round((d.now - tHover) / 1000)}s` : 'now', W, H);
 
     if (d.off) offlineCard(d, b1);
+    return { plots: d.plots };
 }
 
 function levelColour(d, f) {
@@ -268,6 +270,7 @@ function band(d, box, title, items, tHover, draw) {
         rx -= 16;
     }
     const plot = { x: box.x, y: box.y + hh, w: box.w, h: Math.max(0, box.h - hh) };
+    d.plots.push(plot.h);
     ctx.fillStyle = `color-mix(in oklab, ${d.colour('--df-ink')} ${d.view.dark ? 3 : 2.5}%, transparent)`;
     ctx.beginPath();
     ctx.roundRect(plot.x, plot.y, plot.w, plot.h, 6);

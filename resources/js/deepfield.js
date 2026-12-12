@@ -772,7 +772,8 @@ function fitTele() {
     // a size into the layout.
     tele.w = c.clientWidth;
     tele.h = Math.round(c.clientHeight);
-    tele.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Up to 3x: phones are 3x, and the pane now shows there (it was 2x when it did not).
+    tele.dpr = Math.min(window.devicePixelRatio || 1, 3);
     c.width = Math.floor(tele.w * tele.dpr);
     c.height = Math.floor(tele.h * tele.dpr);
     tele.ctx = c.getContext('2d');
@@ -789,7 +790,7 @@ function drawTele(ms, dt) {
         if (tele.motion && (st === 'running' || st === 'starting')) tele.sweepUntil = performance.now() + 520;
         tele.drawnState = st;
     }
-    drawTelemetry(ctx, { w: tele.w, h: tele.h }, tele.model, {
+    tele.layout = drawTelemetry(ctx, { w: tele.w, h: tele.h }, tele.model, {
         // A second behind the clock, so the newest sample glides in instead of popping.
         now: Date.now() - 1000,
         dt: tele.motion ? dt : null,
