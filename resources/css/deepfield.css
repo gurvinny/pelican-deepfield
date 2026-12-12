@@ -1792,6 +1792,21 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
     }
 }
 
+/* console_stock_charts off (#31): hide Pelican's four stock charts, loaded or
+   still a lazy placeholder, by their Livewire component name. Exact names
+   only, so a chart another plugin adds stays. wire:name is Livewire 4; the
+   snapshot's "name" token covers Livewire 3 panels. */
+body[data-df-stock-charts='0'] .fi-console-page [wire\:name='App\\Filament\\Server\\Widgets\\ServerCpuChart'],
+body[data-df-stock-charts='0'] .fi-console-page [wire\:name='App\\Filament\\Server\\Widgets\\ServerMemoryChart'],
+body[data-df-stock-charts='0'] .fi-console-page [wire\:name='App\\Filament\\Server\\Widgets\\ServerNetworkChart'],
+body[data-df-stock-charts='0'] .fi-console-page [wire\:name='App\\Filament\\Server\\Widgets\\ServerDiskIoChart'],
+body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerCpuChart"'],
+body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerMemoryChart"'],
+body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerNetworkChart"'],
+body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerDiskIoChart"'] {
+    display: none !important;
+}
+
 /* Chart panes: compact headers, a lit hairline along the top. */
 .fi-console-page .fi-wi-chart .fi-section-header {
     padding-block: 0.7rem;
