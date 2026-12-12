@@ -16,7 +16,8 @@ import {
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
 import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet, groupOf } from './lib/fleet.js';
-import { parseReading, level, pushSample, approach, GAUGE_START, gaugeAngle, streamPoints, rates, gaugeModel, ioAbsent } from './lib/telemetry.js';
+import { parseReading, level, pushSample, rates, gaugeModel, ioAbsent, teleLabel } from './lib/telemetry.js';
+import { drawTelemetry } from './teledraw.js';
 import { selectionCheckbox, tabScrollLeft, tabsTail } from './lib/touch.js';
 
 const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
@@ -621,14 +622,13 @@ const IO_KEYS = ['rx', 'tx', 'read', 'write'];
 const freshHistory = () => ({ cpu: [], memory: [], rx: [], tx: [], read: [], write: [] });
 const tele = {
     el: null, canvas: null, ctx: null, raf: 0, last: 0, read: 0, w: 0, h: 0, dpr: 1, poll: 0,
-    shown: { cpu: null, memory: null, disk: null },
     target: { cpu: null, memory: null, disk: null },
     readings: {}, history: freshHistory(), state: null,
     frame: null, absent: { net: true, io: true }, springs: {}, scales: {}, model: null,
+    hover: null, motion: true, drawnState: undefined, sweepUntil: 0,
 };
 const WINDOW_MS = 120000;
 const GAUGES = [['cpu', 'CPU'], ['memory', 'Memory'], ['disk', 'Disk']];
-const LEVEL_VAR = { ok: '--df-ok', warn: '--df-warn', bad: '--df-bad', idle: '--df-ink-3' };
 
 /* Anything above the deck that changes height after the fill was measured
    (a connection banner, a wrapping header) moves the deck's top edge: refit
@@ -682,6 +682,8 @@ function sample(now) {
         history: tele.history,
         absent: tele.absent,
     };
+    const name = teleLabel(tele.model);
+    if (tele.canvas && tele.canvas.getAttribute('aria-label') !== name) tele.canvas.setAttribute('aria-label', name);
 }
 
 /* One rate point per new Wings frame. A total that went backwards is kept as
@@ -749,203 +751,46 @@ function fillDeck() {
 
 function fitTele() {
     const c = tele.canvas;
+    // The pane's height is CSS (deck row or a clamp when stacked) and the
+    // canvas fills it under size containment, so reading it back never feeds
+    // a size into the layout.
     tele.w = c.clientWidth;
+    tele.h = Math.round(c.clientHeight);
     tele.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    // In the deck the pane is stretched by the grid and the canvas takes the
-    // pane's spare height (CSS flex); elsewhere it keeps its own proportion.
-    const deck = getComputedStyle(c).flexGrow === '1';
-    tele.h = deck
-        ? Math.max(260, Math.round(c.clientHeight))
-        : Math.round(Math.min(340, Math.max(260, tele.w * 0.86)));
-    if (!deck) c.style.height = `${tele.h}px`;
-    else c.style.removeProperty('height');
     c.width = Math.floor(tele.w * tele.dpr);
     c.height = Math.floor(tele.h * tele.dpr);
     tele.ctx = c.getContext('2d');
     tele.ctx.setTransform(tele.dpr, 0, 0, tele.dpr, 0, 0);
 }
 
-const fmtPct = (f) => (f == null ? '—' : `${Math.round(f * 100)}`);
-
-function drawGauge(ctx, cx, cy, r, key, name, mono, ui) {
-    const f = tele.shown[key];
-    const lv = level(f);
-    const colour = css(LEVEL_VAR[lv]);
-    const accent = css('--df-accent');
-    ctx.lineCap = 'round';
-    // Track.
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = css('--df-glass-edge') || 'rgba(128,128,128,.2)';
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, GAUGE_START, gaugeAngle(1));
-    ctx.stroke();
-    // Value: accent into the level colour, with a soft glow in dark mode.
-    if (f != null && f > 0.002) {
-        const g = ctx.createLinearGradient(cx - r, cy + r, cx + r, cy - r);
-        g.addColorStop(0, accent);
-        g.addColorStop(1, colour);
-        ctx.strokeStyle = g;
-        if (isDark()) { ctx.shadowColor = colour; ctx.shadowBlur = 12; }
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, GAUGE_START, gaugeAngle(f));
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-        // Head.
-        const a = gaugeAngle(f);
-        ctx.fillStyle = css('--df-ink');
-        ctx.beginPath();
-        ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    // Scale ticks at 0/25/50/75/100.
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = css('--df-ink-3');
-    for (let i = 0; i <= 4; i++) {
-        const a = gaugeAngle(i / 4);
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6));
-        ctx.lineTo(cx + Math.cos(a) * (r + 9), cy + Math.sin(a) * (r + 9));
-        ctx.stroke();
-    }
-    // Readout.
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = f == null ? css('--df-ink-3') : css('--df-ink');
-    ctx.font = `500 ${Math.round(r * 0.52)}px ${mono}`;
-    const num = fmtPct(f);
-    ctx.fillText(num, cx - (f == null ? 0 : r * 0.12), cy + r * 0.16);
-    if (f != null) {
-        ctx.font = `500 ${Math.round(r * 0.26)}px ${mono}`;
-        ctx.fillStyle = css('--df-ink-3');
-        ctx.fillText('%', cx + ctx.measureText(num).width * 0 + r * 0.42, cy + r * 0.16);
-    }
-    ctx.font = `600 10px ${ui}`;
-    ctx.fillStyle = css('--df-ink-2');
-    ctx.fillText(name.toUpperCase(), cx, cy + r + 4);
-}
-
-function drawStream(ctx, box, now, mono, ui) {
-    const { x, y, w, h } = box;
-    const line = css('--df-glass-edge') || 'rgba(128,128,128,.2)';
-    // Grid.
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = line;
-    ctx.setLineDash([2, 4]);
-    for (const p of [0.25, 0.5, 0.75]) {
-        ctx.beginPath();
-        ctx.moveTo(x, y + h - p * h);
-        ctx.lineTo(x + w, y + h - p * h);
-        ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.moveTo(x, y + h);
-    ctx.lineTo(x + w, y + h);
-    ctx.stroke();
-    ctx.font = `500 9px ${mono}`;
-    ctx.fillStyle = css('--df-ink-3');
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.fillText('2 min', x, y + h + 10);
-    ctx.textAlign = 'right';
-    ctx.fillText('now', x + w, y + h + 10);
-
-    const series = [
-        ['cpu', 'CPU', css('--df-accent')],
-        ['memory', 'MEM', `rgb(${css('--df-aurora-2') || '124 92 230'})`],
-    ];
-    let any = false;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y - 4, w, h + 8);
-    ctx.clip();
-    for (const [key, , colour] of series) {
-        const pts = streamPoints(tele.history[key], now, WINDOW_MS, box);
-        if (pts.length < 2) continue;
-        any = true;
-        // Smooth path through midpoints.
-        const path = new Path2D();
-        path.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length - 1; i++) {
-            const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
-            path.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
-        }
-        const lastPt = pts[pts.length - 1];
-        // Carry the line to the right edge at the latest value so it never lags.
-        path.lineTo(x + w, lastPt.y);
-        const fill = new Path2D(path);
-        fill.lineTo(x + w, y + h);
-        fill.lineTo(pts[0].x, y + h);
-        fill.closePath();
-        const g = ctx.createLinearGradient(0, y, 0, y + h);
-        g.addColorStop(0, `color-mix(in oklab, ${colour} 32%, transparent)`);
-        g.addColorStop(1, `color-mix(in oklab, ${colour} 0%, transparent)`);
-        ctx.fillStyle = g;
-        ctx.fill(fill);
-        ctx.strokeStyle = colour;
-        ctx.lineWidth = 1.75;
-        if (isDark()) { ctx.shadowColor = colour; ctx.shadowBlur = 8; }
-        ctx.stroke(path);
-        ctx.shadowBlur = 0;
-        // Live point.
-        const pulse = 0.5 + 0.5 * Math.sin(now / 300);
-        ctx.fillStyle = colour;
-        ctx.globalAlpha = 0.25 + 0.25 * pulse;
-        ctx.beginPath();
-        ctx.arc(x + w, lastPt.y, 5 + pulse * 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.beginPath();
-        ctx.arc(x + w, lastPt.y, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    ctx.restore();
-    // Scale labels last, at the left so the live points never cover them.
-    ctx.font = `500 9px ${mono}`;
-    ctx.fillStyle = css('--df-ink-3');
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    for (const p of [50, 100]) ctx.fillText(String(p), x + 2, y + h - (p / 100) * h + 7);
-    if (!any) {
-        ctx.textAlign = 'center';
-        ctx.font = `500 11px ${ui}`;
-        ctx.fillStyle = css('--df-ink-3');
-        ctx.fillText('Awaiting telemetry', x + w / 2, y + h / 2);
-    }
-    // Legend.
-    let lx = x;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    for (const [key, name, colour] of series) {
-        ctx.fillStyle = colour;
-        ctx.beginPath();
-        ctx.arc(lx + 4, y - 12, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.font = `600 10px ${ui}`;
-        ctx.fillStyle = css('--df-ink-2');
-        const label = `${name} ${fmtPct(tele.target[key])}${tele.target[key] == null ? '' : '%'}`;
-        ctx.fillText(label, lx + 12, y - 12);
-        lx += ctx.measureText(label).width + 28;
-    }
-}
-
-function drawTele(now, dt) {
+/* Coming up (running or starting) sweeps the gauges to full and lets them
+   spring back; reduced motion skips it. */
+function drawTele(ms, dt) {
     const ctx = tele.ctx;
     if (!ctx) return;
-    for (const [key] of GAUGES) tele.shown[key] = dt == null ? tele.target[key] : approach(tele.shown[key], tele.target[key], dt);
-    const { w, h } = tele;
-    ctx.clearRect(0, 0, w, h);
-    // The deck is hidden below 1280px, where the canvas can measure too
-    // small to hold a gauge: nothing to draw then.
-    if (w < 120 || h < 120) return;
-    const mono = css('--df-font-mono') || 'monospace';
-    const ui = css('--df-font-ui') || 'sans-serif';
-    const cell = w / 3;
-    const r = Math.min(cell / 2 - 14, 44);
-    const gy = 14 + r + 6;
-    GAUGES.forEach(([key, name], i) => drawGauge(ctx, cell * i + cell / 2, gy, r, key, name, mono, ui));
-    const top = gy + r + 46;
-    drawStream(ctx, { x: 4, y: top, w: w - 8, h: h - top - 18 }, Date.now(), mono, ui);
+    const st = tele.state;
+    if (st !== tele.drawnState) {
+        if (tele.motion && (st === 'running' || st === 'starting')) tele.sweepUntil = performance.now() + 520;
+        tele.drawnState = st;
+    }
+    drawTelemetry(ctx, { w: tele.w, h: tele.h }, tele.model, {
+        // A second behind the clock, so the newest sample glides in instead of popping.
+        now: Date.now() - 1000,
+        dt: tele.motion ? dt : null,
+        hover: tele.hover,
+        motion: tele.motion,
+        dark: isDark(),
+        springs: tele.springs,
+        scales: tele.scales,
+        sweeping: tele.motion && performance.now() < tele.sweepUntil,
+    }, css);
+}
+
+/* Crosshair: a pointer over the bands reads the values at that time. */
+function hoverTele(e) {
+    const r = tele.canvas.getBoundingClientRect();
+    tele.hover = e.type === 'pointerleave' || e.type === 'pointercancel' ? null : { x: e.clientX - r.left, y: e.clientY - r.top };
+    if (!tele.motion) drawTele(performance.now(), null);
 }
 
 function teleLoop(ms) {
@@ -981,6 +826,14 @@ function startTele() {
     if (el) el.__dfTele = tele;
     tele.canvas = el?.querySelector('canvas');
     if (!tele.canvas || document.hidden) return;
+    const settings = parseSettings(document.querySelector('meta[name="df-settings"]')?.content);
+    tele.motion = motionAllowed(settings, matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!tele.canvas.__dfHover) {
+        tele.canvas.__dfHover = true;
+        for (const type of ['pointermove', 'pointerdown', 'pointerleave', 'pointercancel']) {
+            tele.canvas.addEventListener(type, hoverTele, { passive: true });
+        }
+    }
     fillDeck();
     fitTele();
     if (window.ResizeObserver && !tele.el.__dfRO) {
@@ -993,8 +846,7 @@ function startTele() {
     }
     sample(performance.now());
     drawTele(performance.now(), null);
-    const settings = parseSettings(document.querySelector('meta[name="df-settings"]')?.content);
-    if (!motionAllowed(settings, matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    if (!tele.motion) {
         tele.poll = setInterval(() => { sample(performance.now()); drawTele(performance.now(), null); }, 1000);
         return;
     }

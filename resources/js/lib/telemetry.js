@@ -197,7 +197,8 @@ export function gaugeModel(reading, unit) {
     const limited = limit > 0 && Number.isFinite(limit);
     if (unit === 'pct') {
         const pct = Math.round(used) + '%';
-        return { fill: fraction ?? null, number: pct, sub: pct + ' / ' + (limited ? Math.round(limit) + '%' : 'no limit') };
+        const number = limited ? Math.round(fraction * 100) + '%' : pct;
+        return { fill: fraction ?? null, number, sub: pct + ' / ' + (limited ? Math.round(limit) + '%' : 'no limit') };
     }
     if (!limited) return { fill: null, number: formatBytes(used), sub: formatBytes(used) + ' / no limit' };
     return { fill: fraction, number: Math.round(fraction * 100) + '%', sub: formatBytes(used) + ' / ' + formatBytes(limit) };
@@ -209,4 +210,31 @@ export function gaugeModel(reading, unit) {
 export function ioAbsent(hasStats, latest) {
     if (!hasStats) return { net: true, io: true };
     return { net: false, io: latest != null && (latest.read == null || latest.write == null) };
+}
+
+/* The sample nearest a time (the crosshair's reading). Nothing within 3 s
+   reads as no value, and a gap stays a gap. */
+export function valueAt(history, t) {
+    let best = null;
+    let d = 3000;
+    for (const s of history) {
+        const dd = Math.abs(s.t - t);
+        if (dd <= d) {
+            d = dd;
+            best = s;
+        }
+    }
+    return best ? best.v : null;
+}
+
+const lastValue = (h) => (h && h.length ? h[h.length - 1].v : null);
+
+/* The canvas's accessible name: what a sighted user reads off it. */
+export function teleLabel(model) {
+    if (!model) return 'Live telemetry: waiting for the server';
+    const { gauges: g, history: h, absent } = model;
+    const parts = [`CPU ${g.cpu.number}`, `memory ${g.memory.number}`, `disk ${g.disk.number}`];
+    parts.push(absent.net ? 'network not reported' : `network in ${formatRate(lastValue(h.rx))} out ${formatRate(lastValue(h.tx))}`);
+    parts.push(absent.io ? 'disk I/O not reported' : `disk read ${formatRate(lastValue(h.read))} write ${formatRate(lastValue(h.write))}`);
+    return parts.join(', ');
 }

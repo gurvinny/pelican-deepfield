@@ -211,10 +211,10 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
 
     /**
      * Live telemetry on the server console: an empty frame and canvas that
-     * deepfield.js draws as ring gauges for CPU, memory and disk over a
-     * streaming chart, from the stat readouts Pelican's console script keeps
-     * current. The same numbers are in the readouts as text, so the canvas is
-     * hidden from assistive tech.
+     * deepfield.js draws as ring gauges for CPU, memory and disk over bands
+     * for CPU and memory, network and disk I/O. Network and disk I/O are not
+     * in the readouts, so the canvas is an image whose label deepfield.js
+     * keeps current.
      *
      * @param  array<int, string>  $scopes
      */
@@ -227,7 +227,7 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
         return '<section id="df-telemetry" class="df-tele" wire:ignore>'
             .'<div class="df-tele-head"><span class="df-tele-title">Live telemetry</span>'
             .'<span class="df-tele-state" data-df-tele-state>Standby</span></div>'
-            .'<canvas class="df-tele-canvas" aria-hidden="true"></canvas>'
+            .'<canvas class="df-tele-canvas" role="img" aria-label="Live telemetry: waiting for the server"></canvas>'
             .'</section>';
     }
 
