@@ -70,6 +70,12 @@
     --df-ok:          var(--success-700);
     --df-warn:        var(--warning-700);
     --df-bad:         var(--danger-700);
+    /* Live telemetry bands: memory, network in/out, disk read/write. */
+    --df-tele-mem:    rgb(109 40 217);
+    --df-tele-in:     #047857;
+    --df-tele-out:    #0369a1;
+    --df-tele-read:   #b45309;
+    --df-tele-write:  #be185d;
     --df-shadow:      0 1px 2px rgb(13 19 34 / 0.05), 0 8px 24px -16px rgb(13 19 34 / 0.18);
 
     /* Glass: every surface is a tint over a blurred sky. The blur sits on a
@@ -145,6 +151,11 @@ html.dark {
     --df-ok:          var(--success-400);
     --df-warn:        var(--warning-400);
     --df-bad:         var(--danger-400);
+    --df-tele-mem:    rgb(146 84 255);
+    --df-tele-in:     #34d399;
+    --df-tele-out:    #38bdf8;
+    --df-tele-read:   #fbbf24;
+    --df-tele-write:  #f472b6;
     --df-shadow:      0 20px 50px -30px rgb(0 0 0 / 0.7);
 
     /* Darker than 1.x so text holds over the roaming aurora. */
@@ -1685,12 +1696,20 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
  * one instrument the same height as the console. Charts sit in a row of four
  * underneath. The widget grid is display:contents so its widgets can share
  * one grid with the telemetry pane; widgets added by other plugins span the width.
- * Narrower screens stack: readouts, console, charts. */
+ * Narrower screens stack: readouts, console, telemetry, then the rest.
+ * Spacing comes from one scale measured on the page's own width (cqi), so it
+ * adapts to the space the page has, sidebar open or not. The page is a size
+ * container only (no layout containment): fixed modals inside it still
+ * position against the window. */
 .fi-console-page {
-    --df-gap: clamp(0.875rem, 0.6rem + 0.8vw, 1.5rem);
+    container-type: inline-size;
+    --df-s: clamp(.75rem, .45rem + 1.1cqi, 1.6rem);
+    --df-pad: clamp(.75rem, .3rem + 1.6cqi, 2rem);
+    --df-pane-p: clamp(.8rem, .55rem + .7cqi, 1.35rem);
+    row-gap: var(--df-pad);
 }
 .fi-console-page .fi-wi {
-    gap: var(--df-gap);
+    gap: var(--df-s);
 }
 
 /* Readouts: one glass panel of instrument rows, not six cards. */
@@ -1782,14 +1801,12 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
         padding: 0.6rem 0.85rem;
     }
 }
-/* Below the deck, long values ("2.41 GiB / 4.00 GiB") wrap instead of
-   clipping. */
-@media (max-width: 79.9375rem) {
-    .fi-console-page .fi-small-stat-block > span > span:last-child {
-        white-space: normal;
-        overflow-wrap: anywhere;
-        font-size: 0.85rem;
-    }
+/* Long values ("2.41 GiB / 4.00 GiB") wrap instead of clipping, in the
+   stacked panel and in the deck's two narrow columns alike. */
+.fi-console-page .fi-small-stat-block > span > span:last-child {
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 /* console_stock_charts off (#31): hide Pelican's four stock charts, loaded or
@@ -1836,61 +1853,131 @@ body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\
 }
 
 /* Telemetry panel: wide screens only (shown in the media query below). */
-.df-tele {
-    display: none;
+/* The page content is one grid at every width. The widget grid is
+   display:contents so the telemetry pane, first in the markup, can sit
+   among the widgets. */
+.fi-console-page .fi-page-content:has(> #df-telemetry) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--df-s);
+    align-items: start;
 }
-@media (min-width: 80rem) {
+.fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi {
+    display: contents;
+}
+.fi-console-page .fi-page-content:has(> #df-telemetry) > *,
+.fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+/* Stacked order: readouts, console, telemetry, then whatever follows the
+   console (Pelican's charts, other plugins' widgets). */
+.fi-console-page .fi-page-content > #df-telemetry {
+    order: 1;
+}
+.fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :has(.console-wrapper) ~ * {
+    order: 2;
+}
+.fi-console-page .fi-page-content:has(> #df-telemetry) > :not(.fi-wi, #df-telemetry) {
+    order: 3;
+}
+/* Pelican's four charts (by component name, loaded or lazy) tile two to a
+   row on tablets. A chart from another plugin keeps the full width. */
+@media (min-width: 40rem) {
     .fi-console-page .fi-page-content:has(> #df-telemetry) {
-        display: grid;
-        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerCpuChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerCpuChart"'], [wire\:name='App\\Filament\\Server\\Widgets\\ServerMemoryChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerMemoryChart"'], [wire\:name='App\\Filament\\Server\\Widgets\\ServerNetworkChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerNetworkChart"'], [wire\:name='App\\Filament\\Server\\Widgets\\ServerDiskIoChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerDiskIoChart"']) {
+        grid-column: auto;
+    }
+}
+
+/* Telemetry: its own glass pane at every width. Stacked, its height is set
+   here, never by the canvas (contain: size), so it cannot grow from what it
+   draws. */
+.df-tele {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    isolation: isolate;
+    padding: var(--df-pane-p);
+    background: var(--df-glass);
+    border: 1px solid var(--df-glass-edge);
+    border-radius: var(--df-radius-lg);
+    box-shadow: var(--df-glass-hi), var(--df-shadow);
+}
+.df-tele::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-backdrop-filter: var(--df-blur);
+            backdrop-filter: var(--df-blur);
+}
+.fi-console-page .fi-page-content > #df-telemetry {
+    min-height: clamp(30rem, 22rem + 22cqi, 38rem);
+}
+
+@media (min-width: 80rem) {
+    /* The deck: console on the left at the height the right column sets,
+       readouts over telemetry on the right, in a column that grows with the
+       page. */
+    .fi-console-page .fi-page-content:has(> #df-telemetry) {
+        grid-template-columns: minmax(0, 1fr) clamp(20rem, 17rem + 9cqi, 30rem);
         grid-template-rows: auto 1fr;
-        gap: var(--df-gap);
-        align-items: start;
         min-height: var(--df-deck-fill, auto);
     }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) > * {
-        grid-column: 1 / -1;
-    }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi {
-        display: contents;
-    }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > * {
-        grid-column: 1 / -1;
-    }
     .fi-console-page .fi-page-content > #df-telemetry {
-        grid-column: 9 / span 4;
+        grid-column: 2;
         grid-row: 2;
         align-self: stretch;
-        display: flex;
-        flex-direction: column;
-    }
-    /* The canvas takes the pane's spare height; deepfield.js reads it back. */
-    .fi-console-page .fi-page-content > #df-telemetry .df-tele-canvas {
-        flex: 1 1 0;
-        min-height: 260px;
-        contain: size;
+        min-height: 28rem;
     }
     .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :has(.console-wrapper) {
-        grid-column: 1 / span 8;
+        grid-column: 1;
         grid-row: 1 / span 2;
         align-self: stretch;
         display: flex;
         flex-direction: column;
     }
     /* Placed by content once loaded, and by position while still a lazy
-       placeholder (Filament's .fi-loading-section, which is the widget's root): the widget just before the console is the
-       readout panel, empty ones after it are charts. So nothing changes
-       column when Livewire swaps the real widget in. */
+       placeholder (Filament's .fi-loading-section, which is the widget's
+       root): the widget just before the console is the readout panel. So
+       nothing changes column when Livewire swaps the real widget in. */
     .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-stats-overview, :has(.fi-small-stat-block), .fi-loading-section:has(+ * .console-wrapper)) {
-        grid-column: 9 / span 4;
+        grid-column: 2;
         grid-row: 1;
     }
     .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > .fi-loading-section:has(+ * .console-wrapper) {
-        min-height: var(--df-readout-h, 15.875rem);
+        /* The two-column panel's loaded height: values wrap a line more
+           while the right column is narrow. */
+        min-height: var(--df-readout-h, 14.25rem);
     }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-chart, :has(.fi-wi-chart)),
-    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :has(.console-wrapper) ~ .fi-loading-section {
-        grid-column: auto / span 3;
+    /* Pelican's four charts share one row under the deck: each covers the
+       row and is cut to a quarter, set in by its place. Exact widths at any
+       page width, whatever else the row holds. */
+    .fi-console-page .fi-page-content:has(> #df-telemetry) {
+        --df-tile: calc((100% - 3 * var(--df-s)) / 4);
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerCpuChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerCpuChart"'], [wire\:name='App\\Filament\\Server\\Widgets\\ServerMemoryChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerMemoryChart"'], [wire\:name='App\\Filament\\Server\\Widgets\\ServerNetworkChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerNetworkChart"'], [wire\:name='App\\Filament\\Server\\Widgets\\ServerDiskIoChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerDiskIoChart"']) {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        justify-self: start;
+        width: var(--df-tile);
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerCpuChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerCpuChart"']) {
+        margin-inline-start: calc(0 * (var(--df-tile) + var(--df-s)));
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerMemoryChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerMemoryChart"']) {
+        margin-inline-start: calc(1 * (var(--df-tile) + var(--df-s)));
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerNetworkChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerNetworkChart"']) {
+        margin-inline-start: calc(2 * (var(--df-tile) + var(--df-s)));
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerDiskIoChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerDiskIoChart"']) {
+        margin-inline-start: calc(3 * (var(--df-tile) + var(--df-s)));
     }
     /* Every wrapper between the widget and the console passes the height on. */
     .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :has(.console-wrapper) :has(.console-wrapper) {
@@ -1913,44 +2000,17 @@ body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\
         min-height: 360px;
         contain: size;
     }
-
-    /* Telemetry: its own pane, the same shape as the readouts under it. */
-    .df-tele {
-        display: block;
-        position: relative;
-        isolation: isolate;
-        padding: 0.85rem 1.1rem 0.75rem;
-        background: var(--df-glass);
-        border: 1px solid var(--df-glass-edge);
-        border-radius: var(--df-radius-lg);
-        box-shadow: var(--df-glass-hi), var(--df-shadow);
+    @media (min-width: 100rem) {
+        .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > .fi-loading-section:has(+ * .console-wrapper) {
+            min-height: var(--df-readout-h, 12.8125rem);
+        }
     }
-    .df-tele::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        border-radius: inherit;
-        pointer-events: none;
-        -webkit-backdrop-filter: var(--df-blur);
-                backdrop-filter: var(--df-blur);
-    }
-    /* Readouts above the telemetry: one column of label / value rows. */
+    /* Readouts above the telemetry: two narrow columns. */
     .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-small-stat-block {
-        padding: 0.6rem 1.1rem;
-        border-inline-end: 0;
-        margin-inline-end: 0;
-    }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-small-stat-block > span {
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: baseline;
-        gap: 1rem;
-    }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-small-stat-block > span > span:last-child {
-        text-align: end;
+        padding: 0.6rem var(--df-pane-p);
     }
 }
 .df-tele-head {
@@ -1958,7 +2018,7 @@ body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-bottom: 0.5rem;
+    margin-bottom: calc(var(--df-pane-p) * 0.5);
 }
 .df-tele-title {
     font-size: 0.7rem;
@@ -1980,6 +2040,12 @@ body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\
 .df-tele-canvas {
     display: block;
     width: 100%;
+    flex: 1 1 0;
+    min-height: 0;
+    /* Its backing store never sizes the pane; deepfield.js reads the size back. */
+    contain: size;
+    /* Sideways drags read the crosshair; vertical swipes still scroll the page. */
+    touch-action: pan-y;
 }
 
 /* ---- Power switches (console header) ----------------------------
