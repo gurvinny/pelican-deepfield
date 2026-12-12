@@ -238,3 +238,13 @@ export function teleLabel(model) {
     parts.push(absent.io ? 'disk I/O not reported' : `disk read ${formatRate(lastValue(h.read))} write ${formatRate(lastValue(h.write))}`);
     return parts.join(', ');
 }
+
+/* A ServerStats frame worth a rate: new (not the one already used) and from
+   after the last reset. After a Livewire navigate, ServerStats can still hold
+   the previous server's last frame until the new socket reports; pairing it
+   with the new server's first frame would draw one bogus spike. */
+export function freshFrame(frame, prev, since) {
+    if (!frame || !Number.isFinite(frame.t)) return false;
+    if (prev && frame.t === prev.t) return false;
+    return frame.t >= since;
+}

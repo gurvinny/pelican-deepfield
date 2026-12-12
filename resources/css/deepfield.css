@@ -1942,11 +1942,11 @@ body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\
         display: flex;
         flex-direction: column;
     }
-    /* Placed by content once loaded, and by position while still a lazy
-       placeholder (Filament's .fi-loading-section, which is the widget's
-       root): the widget just before the console is the readout panel. So
-       nothing changes column when Livewire swaps the real widget in. */
-    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is(.fi-wi-stats-overview, :has(.fi-small-stat-block), .fi-loading-section:has(+ * .console-wrapper)) {
+    /* Pelican's readouts (ServerOverview) by name, loaded or lazy, and the
+       lazy placeholder just before the console by position, so nothing
+       changes column when Livewire swaps the real widget in. Another
+       plugin's stats widget is not the readouts: it keeps its own row. */
+    .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"'], .fi-loading-section:has(+ * .console-wrapper)) {
         grid-column: 2;
         grid-row: 1;
     }
@@ -1963,7 +1963,9 @@ body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\
     }
     .fi-console-page .fi-page-content:has(> #df-telemetry) > .fi-wi > :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerCpuChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerCpuChart"'], [wire\:name='App\\Filament\\Server\\Widgets\\ServerMemoryChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerMemoryChart"'], [wire\:name='App\\Filament\\Server\\Widgets\\ServerNetworkChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerNetworkChart"'], [wire\:name='App\\Filament\\Server\\Widgets\\ServerDiskIoChart'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerDiskIoChart"']) {
         grid-column: 1 / -1;
-        grid-row: 3;
+        /* Under any widget that comes first in page order (another plugin's
+           Top, AboveConsole or BelowConsole widget): layoutDeck counts them. */
+        grid-row: var(--df-chart-row, 3);
         justify-self: start;
         width: var(--df-tile);
     }

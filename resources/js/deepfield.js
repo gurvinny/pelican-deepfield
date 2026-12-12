@@ -16,7 +16,7 @@ import {
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
 import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet, groupOf } from './lib/fleet.js';
-import { parseReading, level, pushSample, rates, gaugeModel, ioAbsent, teleLabel } from './lib/telemetry.js';
+import { parseReading, level, pushSample, rates, gaugeModel, ioAbsent, teleLabel, freshFrame } from './lib/telemetry.js';
 import { drawTelemetry } from './teledraw.js';
 import { selectionCheckbox, tabScrollLeft, tabsTail } from './lib/touch.js';
 
@@ -624,7 +624,7 @@ const tele = {
     el: null, canvas: null, ctx: null, raf: 0, last: 0, read: 0, w: 0, h: 0, dpr: 1, poll: 0,
     target: { cpu: null, memory: null, disk: null },
     readings: {}, history: freshHistory(), state: null,
-    frame: null, absent: { net: true, io: true }, springs: {}, scales: {}, model: null,
+    frame: null, resetAt: 0, absent: { net: true, io: true }, springs: {}, scales: {}, model: null,
     hover: null, motion: true, drawnState: undefined, sweepUntil: 0,
 };
 const WINDOW_MS = 120000;
@@ -709,8 +709,9 @@ function sampleIO(wall) {
     const has = typeof stats?.latest === 'function';
     let latest = null;
     try { latest = has ? stats.latest() : null; } catch { latest = null; }
+    if (latest && latest.t < tele.resetAt) latest = null; // the last server's frame
     tele.absent = ioAbsent(has, latest);
-    if (latest && Number.isFinite(latest.t) && latest.t !== tele.frame?.t) {
+    if (freshFrame(latest, tele.frame, tele.resetAt)) {
         const prev = tele.frame;
         tele.frame = latest;
         if (prev) {
@@ -754,11 +755,24 @@ function spaceBelow(el) {
    connected console never leaves an empty band under it. Measures what sits
    below the page content with the fill off, then sets the content's
    min-height to the rest of the window. */
+const STOCK_CHART = ['ServerCpuChart', 'ServerMemoryChart', 'ServerNetworkChart', 'ServerDiskIoChart']
+    .flatMap((n) => [`[wire\\:name='App\\\\Filament\\\\Server\\\\Widgets\\\\${n}']`, `[wire\\:snapshot*='"name":"App\\\\\\\\Filament\\\\\\\\Server\\\\\\\\Widgets\\\\\\\\${n}"']`]).join(', ');
+
 function fillDeck() {
     const pc = tele.el?.parentElement;
     if (!pc) return;
     pc.style.removeProperty('--df-deck-fill');
+    pc.style.removeProperty('--df-chart-row');
     if (!matchMedia('(min-width: 80rem)').matches) return;
+    // Pelican's charts share one pinned row under the deck. Widgets before
+    // them in page order flow into the rows above it, as in 2.0.x.
+    let row = 3;
+    for (const w of pc.querySelectorAll(':scope > .fi-wi > *')) {
+        if (w.matches(STOCK_CHART)) break;
+        const cs = getComputedStyle(w);
+        if (cs.display !== 'none' && cs.gridRowStart === 'auto') row++;
+    }
+    if (row > 3) pc.style.setProperty('--df-chart-row', String(row));
     const r = pc.getBoundingClientRect();
     tele.deckAt = `${Math.round(r.top + window.scrollY)}:${window.innerHeight}`;
     const fill = Math.floor(window.innerHeight - (r.top + window.scrollY) - spaceBelow(pc));
@@ -816,6 +830,9 @@ function teleLoop(ms) {
     const dt = tele.last ? ms - tele.last : null;
     tele.last = ms;
     if (ms - tele.read > 1000) { tele.read = ms; sample(ms); }
+    // Scrolled out of view: keep the history, skip the drawing. Back in view
+    // the first frame snaps to the present (dt null) instead of catching up.
+    if (tele.offscreen) { tele.last = 0; return; }
     drawTele(ms, dt);
 }
 
@@ -834,6 +851,7 @@ function startTele() {
         // Another server (Livewire navigate): nothing from the last one carries over.
         tele.history = freshHistory();
         tele.frame = null;
+        tele.resetAt = Date.now();
         tele.springs = {};
         tele.scales = {};
         tele.model = null;
@@ -853,6 +871,11 @@ function startTele() {
     }
     fillDeck();
     fitTele();
+    if (window.IntersectionObserver && !tele.el.__dfIO) {
+        tele.offscreen = false;
+        tele.el.__dfIO = new IntersectionObserver(([e]) => { if (e.target === tele.el) tele.offscreen = !e.isIntersecting; });
+        tele.el.__dfIO.observe(tele.el);
+    }
     if (window.ResizeObserver && !tele.el.__dfRO) {
         tele.el.__dfRO = new ResizeObserver(() => {
             if (!tele.canvas?.isConnected) return;
@@ -864,7 +887,7 @@ function startTele() {
     sample(performance.now());
     drawTele(performance.now(), null);
     if (!tele.motion) {
-        tele.poll = setInterval(() => { sample(performance.now()); drawTele(performance.now(), null); }, 1000);
+        tele.poll = setInterval(() => { sample(performance.now()); if (!tele.offscreen) drawTele(performance.now(), null); }, 1000);
         return;
     }
     tele.raf = requestAnimationFrame(teleLoop);
