@@ -1807,6 +1807,7 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
     font-size: 0.85rem;
     overflow-wrap: anywhere;
     white-space: normal;
+    text-wrap: balance;
 }
 
 /* console_stock_charts off (#31): hide Pelican's four stock charts, loaded or
@@ -2007,9 +2008,15 @@ body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\
             min-height: var(--df-readout-h, 12.8125rem);
         }
     }
-    /* Readouts above the telemetry: two narrow columns. */
+    /* Readouts above the telemetry: two narrow columns. The copy-on-click
+       cards (name, address) hold one long token, so they take the full width;
+       the others pack around them with no hole. */
     .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-flow: row dense;
+    }
+    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) > :has([x-on\:click*='clipboard']) {
+        grid-column: 1 / -1;
     }
     .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-small-stat-block {
         padding: 0.6rem var(--df-pane-p);
