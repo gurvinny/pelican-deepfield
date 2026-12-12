@@ -78,3 +78,127 @@ export function streamPoints(history, now, windowMs, box) {
         y: y + h - Math.max(0, Math.min(1, s.v)) * h,
     }));
 }
+
+/* ---- 2.1.0: network and disk I/O, springs, band layout ---- */
+
+/* Wings reports rx/tx/read/write as running totals. Turn them into bytes per
+   second between neighbouring samples. The first sample has no rate, and a
+   total that goes backwards (a restart reset it) is a gap, never a negative
+   spike. */
+export function rates(samples) {
+    return samples.map((s, i) => {
+        const p = samples[i - 1];
+        if (!p || s.v == null || p.v == null) return { t: s.t, v: null };
+        const dt = s.t - p.t;
+        const dv = s.v - p.v;
+        if (dt <= 0 || dv < 0) return { t: s.t, v: null };
+        return { t: s.t, v: (dv / dt) * 1000 };
+    });
+}
+
+const BIN = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+
+export function formatBytes(b) {
+    if (b == null || !Number.isFinite(b)) return '—';
+    let v = Math.max(0, b);
+    let u = 0;
+    while (v >= 1024 && u < BIN.length - 1) {
+        v /= 1024;
+        u++;
+    }
+    return (u > 0 && v < 10 ? v.toFixed(1) : String(Math.round(v))) + ' ' + BIN[u];
+}
+
+export function formatRate(bps) {
+    return bps == null || !Number.isFinite(bps) ? '—' : formatBytes(bps) + '/s';
+}
+
+/* Scale for a byte band: the smallest power of two at or above the peak,
+   never under 1 KiB, so the axis reads 1, 2, 4... of a binary unit. */
+export function niceScale(peak) {
+    let s = 1024;
+    while (s < peak) s *= 2;
+    return s;
+}
+
+/* Gauge springs: slightly underdamped, stepped at 240 Hz so the motion is the
+   same at any frame rate. dt is capped so a tab that slept for minutes does
+   not kick the spring when it wakes. */
+const SPRING_K = 90;
+const SPRING_ZETA = 0.62;
+const SPRING_H = 1 / 240;
+const SPRING_DT_CAP = 64;
+export function springStep(s, target, dtMs) {
+    const k = SPRING_K;
+    const c = 2 * Math.sqrt(k) * SPRING_ZETA;
+    const goal = target ?? 0;
+    let { x, v } = s;
+    let t = Math.min(dtMs, SPRING_DT_CAP) / 1000;
+    while (t > 1e-12) {
+        const h = Math.min(t, SPRING_H);
+        v += (-k * (x - goal) - c * v) * h;
+        x += v * h;
+        t -= h;
+    }
+    return { x, v };
+}
+
+/* Gauge colour as a mix between two levels: ok below 60%, sliding to warn by
+   78%, to bad by 92%. */
+export function levelMix(f) {
+    if (f == null) return { from: 'idle', to: 'idle', t: 0 };
+    if (f < 0.6) return { from: 'ok', to: 'ok', t: 0 };
+    if (f < 0.78) return { from: 'ok', to: 'warn', t: (f - 0.6) / 0.18 };
+    if (f < 0.92) return { from: 'warn', to: 'bad', t: (f - 0.78) / 0.14 };
+    return { from: 'bad', to: 'bad', t: 0 };
+}
+
+/* Highest value inside the window (the gauge's peak-hold mark). */
+export function peakOf(history, now, windowMs) {
+    let m = null;
+    for (const s of history) {
+        if (s.v == null || s.t < now - windowMs) continue;
+        m = m == null ? s.v : Math.max(m, s.v);
+    }
+    return m;
+}
+
+/* Gauges beside the bands when the pane is wide and short, above them
+   otherwise. */
+export function teleLayout(w, h) {
+    return w >= 600 && w / h > 1.6 ? 'side' : 'stack';
+}
+
+/* CPU and memory, network, disk I/O: one area split 38/31/31 with gaps,
+   never shorter in total than a readable floor. */
+const BAND_SHARE = [0.38, 0.31, 0.31];
+const BAND_FLOOR = 150;
+export function bandBoxes(area, gap) {
+    const total = Math.max(area.h - 2 * gap, BAND_FLOOR);
+    let y = area.y;
+    return BAND_SHARE.map((share) => {
+        const box = { x: area.x, y, w: area.w, h: total * share };
+        y += box.h + gap;
+        return box;
+    });
+}
+
+/* IN/OUT and READ/WRITE labels inside a plot only when it has room. */
+export function showTags(plotH) {
+    return plotH >= 64;
+}
+
+/* What a gauge shows for a parsed reading. A limit lets it fill; with no limit
+   (or a zero one) bytes show the amount on the track alone. CPU with no limit
+   stays a share of one core, as Pelican reports it. */
+export function gaugeModel(reading, unit) {
+    const { used, limit, fraction } = reading ?? {};
+    if (used == null) return { fill: null, number: '—', sub: '' };
+    const limited = limit > 0 && Number.isFinite(limit);
+    if (unit === 'pct') {
+        const pct = Math.round(used) + '%';
+        return { fill: fraction ?? null, number: pct, sub: pct + ' / ' + (limited ? Math.round(limit) + '%' : 'no limit') };
+    }
+    if (!limited) return { fill: null, number: formatBytes(used), sub: formatBytes(used) + ' / no limit' };
+    return { fill: fraction, number: Math.round(fraction * 100) + '%', sub: formatBytes(used) + ' / ' + formatBytes(limit) };
+}
