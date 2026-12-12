@@ -638,8 +638,24 @@ function recheckDeck() {
     if (!pc || !matchMedia('(min-width: 80rem)').matches) return;
     const at = `${Math.round(pc.getBoundingClientRect().top + window.scrollY)}:${window.innerHeight}`;
     if (at === tele.deckAt) return;
+    scheduleDeck();
+}
+
+/* One deck layout per frame: measure with the fill off, set the new fill and
+   refit the canvas in the same frame, so a resize is never painted in stages.
+   A window resize runs it in the frame it happens (resize events fire before
+   animation frames); an observer's call lands in the next one. */
+let deckFrame = 0;
+function scheduleDeck() {
+    if (deckFrame || !tele.canvas?.isConnected) return;
+    deckFrame = requestAnimationFrame(layoutDeck);
+}
+function layoutDeck() {
+    deckFrame = 0;
+    if (!tele.canvas?.isConnected) return;
     fillDeck();
     fitTele();
+    drawTele(performance.now(), null);
 }
 
 /* A readout's "used / limit". CPU and memory keep both inside their span;
@@ -853,27 +869,11 @@ function startTele() {
     tele.raf = requestAnimationFrame(teleLoop);
 }
 
-if (window.ResizeObserver) {
-    new ResizeObserver(() => {
-        if (!tele.canvas || !tele.canvas.isConnected) return;
-        fillDeck();
-        fitTele();
-        drawTele(performance.now(), null);
-    }).observe(document.documentElement);
-}
+if (window.ResizeObserver) new ResizeObserver(scheduleDeck).observe(document.documentElement);
 // A window made shorter does not resize <html> while the deck holds its
-// fill, so the observer above misses it: refit on the window too, and once
-// more after the terminal has refit its rows.
-let deckTimer = 0;
-window.addEventListener('resize', () => {
-    if (!tele.canvas?.isConnected) return;
-    clearTimeout(deckTimer);
-    deckTimer = setTimeout(() => {
-        fillDeck();
-        fitTele();
-        drawTele(performance.now(), null);
-    }, 120);
-}, { passive: true });
+// fill, so the observer above misses it: the window's own resize schedules
+// the layout too (the terminal's refit re-emits one as well).
+window.addEventListener('resize', scheduleDeck, { passive: true });
 document.addEventListener('visibilitychange', () => (document.hidden ? stopTele() : startTele()));
 document.addEventListener('livewire:navigated', startTele);
 // The light/dark flip changes the colours the canvas reads.
