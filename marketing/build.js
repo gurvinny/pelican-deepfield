@@ -157,7 +157,7 @@ const FEATURES = [
     ['Sky', 'A slowly turning radar star chart with roaming aurora'],
     ['Fleet', 'Every server at a glance: state, CPU, memory, storage'],
     ['Power', 'Start and stop from the card, with permission checks'],
-    ['Console', 'CPU, memory and disk gauges beside the log'],
+    ['Console', 'Live telemetry: gauges, network and disk I/O beside the log'],
     ['Modes', 'Dark and light; each user keeps their own'],
 ];
 
@@ -259,7 +259,7 @@ ${win(m, '01-servers', 'server list', 'left:610px;top:96px;width:620px')}`,
 
 const PANELS = [
     ['02-console', 'dark', '02-console', 'server console', 'Numbers beside the log',
-        'CPU, memory and disk gauges with a two-minute history beside the console. Warnings and errors are marked in the margin, and IP addresses copy on click.'],
+        'CPU, memory and disk gauges plus network and disk I/O, with a two-minute history beside the console. Warnings and errors are marked in the margin.'],
     ['03-servers', 'dark', '01-servers', 'server list', 'What’s down? One look.',
         'A strip counts servers online, starting or stopping, offline and unavailable. Each card shows CPU, memory and storage against its limits, with start and stop for users allowed to use them.'],
     ['04-light', 'light', '01-servers', 'server list · light', 'Dark or light, your call',
