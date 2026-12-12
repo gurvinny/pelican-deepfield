@@ -49,7 +49,7 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
         'console_stock_charts' => [
             'env' => 'DEEPFIELD_CONSOLE_STOCK_CHARTS',
             'type' => 'bool',
-            'default' => true,
+            'default' => false,
         ],
         'star_density' => [
             'env' => 'DEEPFIELD_STAR_DENSITY',

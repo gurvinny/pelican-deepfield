@@ -30,7 +30,7 @@ return [
     'console_always_dark'  => 'Keep the console dark in light mode',
     'console_always_dark_help' => 'A terminal is a dark object, so by default the console screen keeps its dark palette even when the rest of the panel is light. Turn this off to let the console follow the light theme too. All four terminal palettes are dark-on-dark, so a light console uses one shared light palette instead, and the Minecraft preset stops matching vanilla 1:1.',
     'console_stock_charts' => 'Show Pelican\'s stock charts on the console',
-    'console_stock_charts_help' => 'Turn this off to hide the four CPU, Memory, Network and Disk I/O charts under the console. Live telemetry already shows all four, and the console and the panel beside it grow to fill the space. Widgets added by other plugins are not affected.',
+    'console_stock_charts_help' => 'Off by default: Live telemetry already shows CPU, memory, network and disk I/O, and the console and the panel beside it fill the space. Turn this on to show Pelican\'s four charts under the console as well. Widgets added by other plugins are not affected.',
 
     'star_density'         => 'Stars',
     'star_density_help'    => 'How many stars are plotted on the chart. Scales with screen size; lower it if older hardware struggles.',
