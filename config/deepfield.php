@@ -13,6 +13,7 @@ return [
     'theme_mode'          => 'dark',                                     // dark|light|system — the panel default, not a lock
     'panel_colors'        => true,                                       // false hands Filament's colour roles to another plugin
     'console_always_dark' => true,                                       // keep the terminal dark while the panel is light
+    'console_stock_charts' => true,                                      // false hides Pelican's four stock console charts
     'star_density'      => 'medium',                                     // off|low|medium|high
     'nebula_enabled'    => false,                                      // faint haze over the star chart
     'nebula_hue'        => 'violet',                                     // violet|teal|rose

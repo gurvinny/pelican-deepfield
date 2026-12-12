@@ -53,6 +53,8 @@ Admin → Plugins → Deepfield → **Settings**: default mode, colours, stars, 
 
 Using **Theme Customizer**? Turn off *Apply Deepfield's component colors* to let it own the colours. Run other full themes one at a time.
 
+Only want Live telemetry on the console? Turn off *Show Pelican's stock charts on the console* to hide the four stock CPU, Memory, Network and Disk I/O charts; the console grows into the space. Widgets from other plugins stay.
+
 ## Help and contributing
 
 Found a bug, or something looks off with your egg or setup? [Open an issue](https://github.com/gurvinny/pelican-deepfield/issues) with your Pelican version and a screenshot. Pull requests are welcome.

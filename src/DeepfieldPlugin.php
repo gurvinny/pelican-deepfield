@@ -46,6 +46,11 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             'type' => 'bool',
             'default' => true,
         ],
+        'console_stock_charts' => [
+            'env' => 'DEEPFIELD_CONSOLE_STOCK_CHARTS',
+            'type' => 'bool',
+            'default' => true,
+        ],
         'star_density' => [
             'env' => 'DEEPFIELD_STAR_DENSITY',
             'type' => 'enum',
@@ -489,6 +494,8 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             // Mirrors panel_colors so the stylesheet releases the coloured
             // buttons too, not only Filament's registered colour roles.
             'data-df-colors'  => $settings['panel_colors'] ? '1' : '0',
+            // '0' hides Pelican's four stock console charts; other widgets stay.
+            'data-df-stock-charts' => $settings['console_stock_charts'] ? '1' : '0',
         ];
 
         $script = '';
@@ -599,6 +606,11 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
                     Toggle::make('console_always_dark')
                         ->label(trans('deepfield::strings.console_always_dark'))
                         ->helperText(trans('deepfield::strings.console_always_dark_help'))
+                        ->inline(false),
+
+                    Toggle::make('console_stock_charts')
+                        ->label(trans('deepfield::strings.console_stock_charts'))
+                        ->helperText(trans('deepfield::strings.console_stock_charts_help'))
                         ->inline(false),
                 ]),
 
