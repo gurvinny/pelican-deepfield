@@ -13,7 +13,7 @@
 ## What you get
 
 - **Server list that answers "what's down?"**: a strip counts servers online, starting or stopping, offline and unavailable. Each card shows CPU, memory and storage against its limits, with start and stop buttons that only appear for users allowed to use them. Stopping asks first.
-- **A console with the numbers next to it**: CPU, memory and disk gauges with a two-minute history beside the log, plus address, status and power keys. Warnings and errors are marked in the margin; click an IPv4 address (with or without port) to copy it.
+- **A console with the numbers next to it**: CPU, memory and disk gauges, plus network and disk I/O, with a two-minute history beside the log (below it on smaller screens; hover or drag across it to read back), plus address, status and power keys. The layout adapts to the space it has. Warnings and errors are marked in the margin; click an IPv4 address (with or without port) to copy it.
 - **Terminal colour schemes**: four of them, including an exact match for Minecraft's `§` colour codes. Optional CRT glow and scanlines.
 - **Light and dark**: you set the default, each user's own toggle is kept.
 - **Everywhere**: admin, client and server pages, error pages, and phones.
