@@ -351,6 +351,11 @@ code, kbd, pre, samp,
 .fi-section-content {
     padding: var(--df-pad-y) var(--df-pad-x) calc(var(--df-pad-y) * 1.2);
 }
+/* A header with buttons in it (the profile's signed-in devices) needs the
+   width on phones: its decorative icon gives way. */
+@media (max-width: 39.9375rem) {
+    .fi-section-header:has(.fi-section-header-after-ctn .fi-btn) > .fi-icon { display: none; }
+}
 .fi-section-header-description,
 .fi-ta-header-description,
 .fi-callout-description,

@@ -1100,7 +1100,16 @@ document.addEventListener('click', (e) => {
  * On a phone a tab bar scrolls sideways and snaps to tab starts (see the CSS).
  * Each bar gets --df-tabs-tail, room after the last tab so the far end is a
  * snap place too. A page opened on a tab past the edge (?tab=, a remembered
- * tab) scrolls the bar to it, and so does a tap on a half-shown tab. */
+ * tab) scrolls the bar to it, and so does a tap on a half-shown tab. A
+ * Livewire update drops those sizes for a moment and the bar jumps, so it is
+ * put back on the open tab ('keep'), unless the user has scrolled it. */
+const heldBars = new WeakSet(); // bars the user has scrolled: left where they put them
+for (const type of ['touchmove', 'wheel']) {
+    document.addEventListener(type, (e) => {
+        const bar = e.target.closest?.('.fi-tabs');
+        if (bar) heldBars.add(bar);
+    }, { passive: true });
+}
 const phoneWidth = matchMedia('(max-width: 39.9375rem)');
 function tabBar(bar, centre) {
     if (bar.closest('.fi-page:has(#df-fleet)')) return;
@@ -1122,10 +1131,11 @@ function tabBar(bar, centre) {
     const lastEnd = tabs.at(-1).getBoundingClientRect().right - origin;
     const tail = tabsTail(starts, lastEnd, pad, bar.clientWidth);
     if (bar.style.getPropertyValue('--df-tabs-tail') !== `${tail}px`) bar.style.setProperty('--df-tabs-tail', `${tail}px`);
+    if (centre === 'keep' && heldBars.has(bar)) return;
     const open = centre && (typeof centre === 'object' ? centre : bar.querySelector('.fi-tabs-item.fi-active'));
     if (open && bar.scrollWidth > bar.clientWidth) {
         const at = open.getBoundingClientRect().left - origin;
-        bar.scrollTo({ left: tabScrollLeft(at, open.offsetWidth, bar.clientWidth, bar.scrollWidth), behavior: centre === true ? 'instant' : 'smooth' });
+        bar.scrollTo({ left: tabScrollLeft(at, open.offsetWidth, bar.clientWidth, bar.scrollWidth), behavior: typeof centre === 'object' ? 'smooth' : 'instant' });
     }
 }
 function tabBars(centre) {
@@ -1149,6 +1159,6 @@ document.addEventListener('click', (e) => {
 });
 // A Livewire update can re-render a bar (list tabs, a saved form): measure again.
 document.addEventListener('livewire:init', () => {
-    window.Livewire?.hook?.('commit', ({ succeed }) => succeed(() => tabBarsSoon(false)));
+    window.Livewire?.hook?.('commit', ({ succeed }) => succeed(() => tabBarsSoon('keep')));
 });
-if (window.Livewire?.hook) window.Livewire.hook('commit', ({ succeed }) => succeed(() => tabBarsSoon(false)));
+if (window.Livewire?.hook) window.Livewire.hook('commit', ({ succeed }) => succeed(() => tabBarsSoon('keep')));
