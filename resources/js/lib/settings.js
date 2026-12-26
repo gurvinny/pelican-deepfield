@@ -10,6 +10,8 @@ export const DEFAULTS = Object.freeze({
     scanline_density: 'normal',
     audio_cues: false,
     tab_title_suffix: true,
+    console_marks: true,
+    card_entrance: true,
 });
 
 export function parseSettings(content) {

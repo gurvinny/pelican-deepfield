@@ -32,6 +32,9 @@ return [
     'console_stock_charts' => 'Show Pelican\'s stock charts on the console',
     'console_stock_charts_help' => 'Off by default: Live telemetry already shows CPU, memory, network and disk I/O, and the console and the panel beside it fill the space. Turn this on to show Pelican\'s four charts under the console as well. Widgets added by other plugins are not affected.',
 
+    'console_marks'        => 'Mark log lines by level',
+    'console_marks_help'   => 'A thin colored line beside console lines that carry a level, such as INFO, WARN or ERROR. Used by Minecraft-style logs.',
+
     'star_density'         => 'Stars',
     'star_density_help'    => 'How many stars are plotted on the chart. Scales with screen size; lower it if older hardware struggles.',
     'density_off'          => 'Off',
@@ -54,6 +57,9 @@ return [
     'reduce_motion'        => 'Reduce motion',
     'reduce_motion_help'   => 'Stops the stars twinkling and the console flashing. Your system\'s reduced-motion preference is always respected as well.',
 
+    'card_entrance'        => 'Animate server cards on page load',
+    'card_entrance_help'   => 'Cards on the server list rise in when the page opens. Turn this off to show them at once. Cards you scroll to never animate.',
+
     'terminal_palette'     => 'Terminal palette',
     'terminal_palette_help'=> 'Colors inside the server console. Cosmic matches the theme; Minecraft Vanilla reproduces the game\'s § colors 1:1.',
     'palette_cosmic'       => 'Cosmic (default)',
@@ -67,6 +73,9 @@ return [
     'scan_fine'            => 'Fine (tight, subtle)',
     'scan_normal'          => 'Normal (default)',
     'scan_heavy'           => 'Heavy (thick, pronounced)',
+
+    'favicon'              => 'Use Deepfield\'s browser tab icon',
+    'favicon_help'         => 'Replaces Pelican\'s stock icon. A custom favicon set in the panel\'s settings is always kept.',
 
     'audio_cues'           => 'Audio cues on server state change',
     'audio_cues_help'      => 'Play a short tone when a server starts, comes online or goes offline.',

@@ -9,7 +9,7 @@
  */
 import { activeTheme } from './lib/palettes.js';
 import { parseSettings } from './lib/settings.js';
-import { SEVERITY, severityOf, findAddresses } from './lib/consolelog.js';
+import { SEVERITY, markAt, findAddresses } from './lib/consolelog.js';
 
 const meta = () => document.querySelector('meta[name="df-settings"]');
 const settings = () => parseSettings(meta()?.content);
@@ -43,17 +43,21 @@ new MutationObserver(repaint).observe(document.documentElement, { attributes: tr
 function wire(term) {
     const wrapper = document.getElementById('terminal');
 
-    // Severity gutter: a one-cell mark in the level's colour.
-    term.onLineFeed?.(() => {
-        try {
-            const buf = term.buffer.active;
-            const line = buf.getLine(buf.cursorY - 1);
-            const level = line && severityOf(line.translateToString(true));
-            if (!level) return;
-            const marker = term.registerMarker(0);
-            if (marker) term.registerDecoration({ marker, x: 0, width: 1, height: 1, layer: 'top', backgroundColor: SEVERITY[level] });
-        } catch { /* decorations are cosmetic */ }
-    });
+    // Severity marks: a thin line beside each log line, in the level's colour.
+    // Drawn by the stylesheet: a decoration's own colour would fill the cell.
+    if (settings().console_marks) {
+        term.onLineFeed?.(() => {
+            try {
+                const mark = markAt(term.buffer.active);
+                const marker = mark && term.registerMarker(mark.offset);
+                if (!marker) return;
+                term.registerDecoration({ marker, x: 0, width: 1, height: 1, layer: 'top' })?.onRender((el) => {
+                    el.classList.add('df-log-mark');
+                    el.style.setProperty('--df-log-mark', SEVERITY[mark.level]);
+                });
+            } catch { /* marks are cosmetic */ }
+        });
+    }
 
     // Bell: brief frame flash.
     term.onBell?.(() => {
@@ -105,6 +109,7 @@ function patch(x) {
     function Patched(opts = {}) {
         opts.theme = { ...opts.theme, ...theme() };
         opts.allowTransparency = true;
+        opts.allowProposedApi = true; // xterm 6.0 (Pelican rc.3, rc.4) refuses decorations without it
         const t = new Orig(opts);
         terminals.add(t);
         requestAnimationFrame(() => wire(t));

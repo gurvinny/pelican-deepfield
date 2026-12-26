@@ -27,6 +27,10 @@ export const BUCKETS = {
 };
 export const bucketOf = (state) => (Object.hasOwn(BUCKETS, state) ? BUCKETS[state] : 'busy');
 
+/* Whether a card rises in when it first shows: not when the setting is off,
+   and not when it loaded because the page was scrolled to it (#42). */
+export const entrance = ({ on, scrolledTo }) => on && !scrolledTo;
+
 export const STARTABLE = new Set(['offline', 'exited', 'dead', 'created']);
 // heart-x covers offline, dead and both install failures: the server map tells them apart.
 const HEART_X = new Set(['offline', 'dead', 'install_failed', 'reinstall_failed']);

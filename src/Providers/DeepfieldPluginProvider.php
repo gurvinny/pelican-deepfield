@@ -111,7 +111,7 @@ class DeepfieldPluginProvider extends ServiceProvider
      */
     public function themeErrorPages(): void
     {
-        $outsidePanel = static fn (): bool => Filament::getCurrentPanel() === null && self::isActiveTheme();
+        $outsidePanel = static fn (): bool => Filament::getCurrentPanel() === null && self::isActiveTheme() && DeepfieldPlugin::assetsBuilt();
 
         FilamentView::registerRenderHook(PanelsRenderHook::STYLES_AFTER, function () use ($outsidePanel): string {
             if (! $outsidePanel()) {

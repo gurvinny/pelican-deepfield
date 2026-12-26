@@ -1708,7 +1708,7 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
 }
 
 /* Readouts: one glass panel of instrument rows, not six cards. */
-.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
+.fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
     position: relative;
     isolation: isolate;
     display: grid;
@@ -1724,27 +1724,36 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
 /* No backdrop blur here either: see .df-tele below. */
 /* Filament wraps each block in a grid cell and pads the widget; the panel
    is the schema grid itself, flush, its cells auto-placed. */
-.fi-console-page .fi-wi-stats-overview,
-.fi-console-page .fi-wi-stats-overview > * {
+.fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']),
+.fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) > * {
     padding: 0;
 }
-.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
+.fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
     margin: 0;
     padding: 0;
 }
-.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) > * {
+.fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) > * {
     grid-column: auto;
     min-width: 0;
 }
-.fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) .fi-sc-component {
+.fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) .fi-sc-component {
     height: 100%;
 }
-/* Hairlines between rows and columns; the panel clips the outer ones. */
+/* The same block in another plugin's widget (#34): its own small glass pane,
+   laid out however that plugin lays it out. */
 .fi-console-page .fi-small-stat-block {
+    background: var(--df-glass);
+    border: 1px solid var(--df-glass-edge);
+    border-radius: var(--df-radius);
+    box-shadow: var(--df-glass-hi), var(--df-shadow);
+}
+/* Hairlines between rows and columns; the panel clips the outer ones. */
+.fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-small-stat-block {
     padding: 0.75rem 1.1rem;
     background: transparent;
     border-radius: 0;
     box-shadow: none;
+    border: 0;
     border-bottom: 1px solid var(--df-glass-edge);
     border-inline-end: 1px solid var(--df-glass-edge);
     margin: 0 -1px -1px 0;
@@ -1772,7 +1781,7 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.fi-console-page .fi-small-stat-block:first-child > span > span:last-child {
+.fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-small-stat-block:first-child > span > span:last-child {
     font-family: var(--df-font-ui);
     font-size: 1rem;
     font-weight: 600;
@@ -1783,14 +1792,14 @@ html.dark .df-confirm-stop { color: var(--df-bad); }
 @media (max-width: 39.9375rem) {
     /* Two columns: name and address (one long token each, copied on click)
        take a full row, the rest pack around them with no hole. */
-    .fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
+    .fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-auto-flow: row dense;
     }
-    .fi-console-page .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) > :has([x-on\:click*='clipboard']) {
+    .fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) > :has([x-on\:click*='clipboard']) {
         grid-column: 1 / -1;
     }
-    .fi-console-page .fi-small-stat-block {
+    .fi-console-page :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-small-stat-block {
         padding: 0.6rem 0.85rem;
     }
 }
@@ -1997,14 +2006,14 @@ body[data-df-stock-charts='0'] .fi-console-page [wire\:snapshot*='"name":"App\\\
     /* Readouts above the telemetry: two narrow columns. The copy-on-click
        cards (name, address) hold one long token, so they take the full width;
        the others pack around them with no hole. */
-    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
+    .fi-console-page .fi-page-content:has(> #df-telemetry) :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-auto-flow: row dense;
     }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-wi-stats-overview .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) > :has([x-on\:click*='clipboard']) {
+    .fi-console-page .fi-page-content:has(> #df-telemetry) :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-sc:has(.fi-small-stat-block):not(:has(.fi-sc .fi-small-stat-block)) > :has([x-on\:click*='clipboard']) {
         grid-column: 1 / -1;
     }
-    .fi-console-page .fi-page-content:has(> #df-telemetry) .fi-small-stat-block {
+    .fi-console-page .fi-page-content:has(> #df-telemetry) :is([wire\:name='App\\Filament\\Server\\Widgets\\ServerOverview'], [wire\:snapshot*='"name":"App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview"']) .fi-small-stat-block {
         padding: 0.6rem var(--df-pane-p);
     }
 }
@@ -2404,8 +2413,12 @@ html:not(.dark) body[data-df-console='auto'] #terminal .xterm-screen {
     text-decoration: underline dotted;
     text-underline-offset: 3px;
 }
-.xterm-decoration {
-    border-radius: 1px;
+/* Severity marks (console_marks): 2px to the left of the line, in the
+   terminal's padding, clear of its text. A gradient, because xterm sets the
+   element's size inline. */
+.xterm-decoration.df-log-mark {
+    transform: translateX(-5px);
+    background: linear-gradient(var(--df-log-mark), var(--df-log-mark)) 0 0 / 2px 100% no-repeat;
 }
 
 /* xterm search bar (SearchBarAddon) */
@@ -2531,6 +2544,8 @@ html:not(.dark) .fi-toggle.fi-toggle-off {
 body[data-df-motion='0'] .fi-console-page .fi-page-content > .fi-wi > *,
 body[data-df-motion='0'] .fi-console-page .fi-page-content > #df-telemetry { animation: none; }
 body[data-df-motion='0'] .fi-main-ctn { transition: none; }
+/* card_entrance off: the server list is there at once. */
+body[data-df-entrance='0'] .fi-main-ctn:has(#df-fleet) { transition: none; }
 
 /* ---- Motion ----------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

@@ -12,6 +12,22 @@ export function severityOf(line) {
     return m ? m[1].toUpperCase() : null;
 }
 
+/* Where the severity mark for the line just finished goes, called as its line
+   feed lands. Rows are absolute in the buffer, scrollback included, and the
+   cursor has already moved to the next one. A wrapped line counts as one, and
+   its mark goes on the first row. Returns { level, offset } with the offset
+   from the cursor's row, as registerMarker takes it, or null. */
+export function markAt(buffer) {
+    const cursor = buffer.baseY + buffer.cursorY;
+    const last = cursor - 1;
+    let first = last;
+    while (first > 0 && buffer.getLine(first)?.isWrapped) first--;
+    let text = '';
+    for (let y = first; y <= last; y++) text += buffer.getLine(y)?.translateToString(y === last) ?? '';
+    const level = severityOf(text);
+    return level ? { level, offset: first - cursor } : null;
+}
+
 const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
 const ADDRESS = new RegExp(`(?<![\\d.])${OCTET}(?:\\.${OCTET}){3}(?::(\\d{1,5}))?(?![\\d.])`, 'g');
 

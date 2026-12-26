@@ -14,6 +14,7 @@ use Filament\Panel;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Foundation\Vite;
 use Throwable;
 
 class DeepfieldPlugin implements HasPluginSettings, HasTheme
@@ -50,6 +51,11 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             'env' => 'DEEPFIELD_CONSOLE_STOCK_CHARTS',
             'type' => 'bool',
             'default' => false,
+        ],
+        'console_marks' => [
+            'env' => 'DEEPFIELD_CONSOLE_MARKS',
+            'type' => 'bool',
+            'default' => true,
         ],
         'star_density' => [
             'env' => 'DEEPFIELD_STAR_DENSITY',
@@ -89,6 +95,16 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             'type' => 'enum',
             'default' => 'normal',
             'values' => ['off', 'fine', 'normal', 'heavy'],
+        ],
+        'card_entrance' => [
+            'env' => 'DEEPFIELD_CARD_ENTRANCE',
+            'type' => 'bool',
+            'default' => true,
+        ],
+        'favicon' => [
+            'env' => 'DEEPFIELD_FAVICON',
+            'type' => 'bool',
+            'default' => true,
         ],
         'audio_cues' => [
             'env' => 'DEEPFIELD_AUDIO_CUES',
@@ -183,23 +199,47 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
         return null;
     }
 
-    /** @return array<string> */
+    /** What the panel's Vite build makes from this plugin. */
+    public const VITE_ENTRIES = [
+        'plugins/deepfield/resources/css/deepfield.css',
+        'plugins/deepfield/resources/js/head.js',
+        'plugins/deepfield/resources/js/deepfield.js',
+    ];
+
+    /**
+     * Empty until the assets are built. Replacing the panel's files (a new
+     * Docker image, a manual update) drops every plugin's built assets, and
+     * asking Vite for a missing one is a 500 on every page, sign-in included.
+     *
+     * @return array<string>
+     */
     public function getThemeViteEntry(): array
     {
-        return [
-            'plugins/deepfield/resources/css/deepfield.css',
-            'plugins/deepfield/resources/js/head.js',
-            'plugins/deepfield/resources/js/deepfield.js',
-        ];
+        return self::assetsBuilt() ? self::VITE_ENTRIES : [];
+    }
+
+    /** Whether the panel's current build has every entry. */
+    public static function assetsBuilt(): bool
+    {
+        try {
+            foreach (self::VITE_ENTRIES as $entry) {
+                app(Vite::class)->asset($entry);
+            }
+
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /** @return array<string, Closure> */
     public function getThemeRenderHooks(): array
     {
+        // Markup without its stylesheet would only litter the stock panel.
         return [
-            PanelsRenderHook::HEAD_END   => fn (): string => $this->renderHead(),
-            PanelsRenderHook::BODY_START => fn (): string => $this->renderBody(),
-            PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE => fn (array $scopes = []): string => $this->renderFleet($scopes).$this->renderTelemetry($scopes),
+            PanelsRenderHook::HEAD_END   => fn (): string => self::assetsBuilt() ? $this->renderHead() : '',
+            PanelsRenderHook::BODY_START => fn (): string => self::assetsBuilt() ? $this->renderBody() : '',
+            PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE => fn (array $scopes = []): string => self::assetsBuilt() ? $this->renderFleet($scopes).$this->renderTelemetry($scopes) : '',
         ];
     }
 
@@ -452,10 +492,23 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
     public function renderHead(): string
     {
         $settings = htmlspecialchars((string) json_encode($this->settings()), ENT_QUOTES, 'UTF-8');
-        $favicon = htmlspecialchars(self::faviconDataUri(), ENT_QUOTES, 'UTF-8');
+        $head = "<meta name=\"df-settings\" content=\"{$settings}\">\n";
 
-        return "<meta name=\"df-settings\" content=\"{$settings}\">\n"
-            ."<link rel=\"icon\" type=\"image/svg+xml\" href=\"{$favicon}\">\n";
+        if ($this->ownFavicon()) {
+            $favicon = htmlspecialchars(self::faviconDataUri(), ENT_QUOTES, 'UTF-8');
+            $head .= "<link rel=\"icon\" type=\"image/svg+xml\" href=\"{$favicon}\">\n";
+        }
+
+        return $head;
+    }
+
+    /** Pelican's own icon: any other value of APP_FAVICON is the admin's choice. */
+    public const STOCK_FAVICON = '/pelican.ico';
+
+    /** Deepfield's icon stands in for Pelican's stock one only, never for a custom one (#42). */
+    public function ownFavicon(): bool
+    {
+        return $this->settings()['favicon'] && in_array(config('app.favicon'), [null, '', self::STOCK_FAVICON], true);
     }
 
     /** Aurora-orbit favicon. Literal `#` in the SVG: rawurlencode() does the escaping. */
@@ -496,6 +549,8 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
             'data-df-colors'  => $settings['panel_colors'] ? '1' : '0',
             // '0' hides Pelican's four stock console charts; other widgets stay.
             'data-df-stock-charts' => $settings['console_stock_charts'] ? '1' : '0',
+            // '0' shows the server cards at once, with no entrance.
+            'data-df-entrance' => $settings['card_entrance'] ? '1' : '0',
         ];
 
         $script = '';
@@ -612,6 +667,11 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
                         ->label(trans('deepfield::strings.console_stock_charts'))
                         ->helperText(trans('deepfield::strings.console_stock_charts_help'))
                         ->inline(false),
+
+                    Toggle::make('console_marks')
+                        ->label(trans('deepfield::strings.console_marks'))
+                        ->helperText(trans('deepfield::strings.console_marks_help'))
+                        ->inline(false),
                 ]),
 
             Section::make(trans('deepfield::strings.section_motion'))
@@ -622,6 +682,11 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
                         ->label(trans('deepfield::strings.reduce_motion'))
                         ->helperText(trans('deepfield::strings.reduce_motion_help'))
                         ->inline(false),
+
+                    Toggle::make('card_entrance')
+                        ->label(trans('deepfield::strings.card_entrance'))
+                        ->helperText(trans('deepfield::strings.card_entrance_help'))
+                        ->inline(false),
                 ]),
 
             Section::make(trans('deepfield::strings.section_chrome'))
@@ -629,6 +694,11 @@ class DeepfieldPlugin implements HasPluginSettings, HasTheme
                 ->collapsible()
                 ->collapsed()
                 ->schema([
+                    Toggle::make('favicon')
+                        ->label(trans('deepfield::strings.favicon'))
+                        ->helperText(trans('deepfield::strings.favicon_help'))
+                        ->inline(false),
+
                     Toggle::make('audio_cues')
                         ->label(trans('deepfield::strings.audio_cues'))
                         ->helperText(trans('deepfield::strings.audio_cues_help'))

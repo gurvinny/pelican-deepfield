@@ -16,7 +16,7 @@ import {
     auroraAt, AURORA_STEP_MS, skyFrameMs,
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
-import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet, groupOf } from './lib/fleet.js';
+import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet, groupOf, entrance } from './lib/fleet.js';
 import { parseReading, level, pushSample, rates, gaugeModel, ioAbsent, teleLabel, freshFrame } from './lib/telemetry.js';
 import { drawTelemetry } from './teledraw.js';
 import { selectionCheckbox, tabScrollLeft, tabsTail } from './lib/touch.js';
@@ -222,7 +222,7 @@ new MutationObserver(() => {
  * Pelican re-renders a card every 15s and Livewire's morph drops what this
  * added, so decoration is idempotent and re-runs on every change. */
 const CARD_SEL = '.fi-ta-record .relative.cursor-pointer';
-const fleetState = { data: null, pending: new Map(), observer: null, frame: 0, shown: new Set(), lastState: new Map() };
+const fleetState = { data: null, pending: new Map(), observer: null, frame: 0, shown: new Set(), lastState: new Map(), below: new WeakMap() };
 
 /* Entrance: a card stays transparent (CSS) until it is dressed, then rises
    into place, a few at a time. Once per server per visit, so Pelican's 15s
@@ -479,13 +479,23 @@ function serverList() {
             // leave it undressed and hidden until Livewire loads the real card.
             const lazy = !!card.closest('[x-intersect*="__lazyLoad"]');
             card.toggleAttribute('data-df-lazy', lazy);
-            if (lazy) return;
+            // The table record outlives the placeholder inside it. One first seen
+            // off screen loads when it is scrolled to: that card shows at once.
+            const record = card.closest('.fi-ta-record');
+            if (lazy) {
+                if (!fleetState.below.has(record)) {
+                    const r = record.getBoundingClientRect();
+                    fleetState.below.set(record, r.top >= window.innerHeight || r.bottom <= 0);
+                }
+                return;
+            }
             const r = dressCard(card, fleetState.data);
             if (!r) return;
             live.set(r.key, r.bucket);
             if (!fleetState.shown.has(r.key)) {
                 fleetState.shown.add(r.key);
-                enter(card, fresh++);
+                const on = document.body.getAttribute('data-df-entrance') !== '0';
+                if (entrance({ on, scrolledTo: fleetState.below.get(record) === true })) enter(card, fresh++);
             }
         });
         countFleet(el, fleetState.data, live);
@@ -775,6 +785,10 @@ function spaceBelow(el) {
 const STOCK_CHART = ['ServerCpuChart', 'ServerMemoryChart', 'ServerNetworkChart', 'ServerDiskIoChart']
     .flatMap((n) => [`[wire\\:name='App\\\\Filament\\\\Server\\\\Widgets\\\\${n}']`, `[wire\\:snapshot*='"name":"App\\\\\\\\Filament\\\\\\\\Server\\\\\\\\Widgets\\\\\\\\${n}"']`]).join(', ');
 
+/* Pelican's own readouts (ServerOverview), loaded: another plugin's stats
+   widget is built from the same blocks and may come first on the page. */
+const OVERVIEW = `[wire\\:name='App\\\\Filament\\\\Server\\\\Widgets\\\\ServerOverview'], [wire\\:snapshot*='"name":"App\\\\\\\\Filament\\\\\\\\Server\\\\\\\\Widgets\\\\\\\\ServerOverview"']`;
+
 function fillDeck() {
     const pc = tele.el?.parentElement;
     if (!pc) return;
@@ -959,7 +973,7 @@ function termBar() {
     }
     const update = () => {
         if (!bar.isConnected) { clearInterval(bar.__dfTimer); return; }
-        const nameEl = document.querySelector('.fi-small-stat-block > span > span:last-child');
+        const nameEl = document.querySelector(`:is(${OVERVIEW}) .fi-small-stat-block > span > span:last-child`);
         bar.querySelector('.df-term-name').textContent = nameEl?.textContent.trim() || '';
         for (const m of bar.querySelectorAll('.df-metric')) {
             const r = parseReading(statText(document.getElementById(`server-stat-${m.dataset.key}`)));
