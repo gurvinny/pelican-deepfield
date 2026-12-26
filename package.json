@@ -9,6 +9,7 @@
         "test:mutate": "node scripts/mutate.mjs"
     },
     "devDependencies": {
+        "@xterm/headless": "6.1.0-beta.338",
         "lightningcss": "1.33.0"
     }
 }

@@ -45,11 +45,13 @@ php artisan p:plugin:install   # pick "deepfield"
 
 The folder must be named `deepfield`.
 
+**Updating the panel itself (Docker):** a new Pelican image does not include the built assets of any plugin. Until they are built again the panel shows its stock look. Build them with `docker compose exec panel sh -c "yarn install && yarn build"` (use your own service name) to bring Deepfield back.
+
 **Upgrading from 1.x:** import the 2.0.0 ZIP over the old one. If 1.3.1 was disabled at the time, it shows **Not Installed** afterwards: click **Install**. Your settings carry over.
 
 ## Settings
 
-Admin → Plugins → Deepfield → **Settings**: default mode, colours, stars, nebula haze, terminal colours, CRT effects, reduced motion and a few extras.
+Admin → Plugins → Deepfield → **Settings**: default mode, colours, stars, nebula haze, terminal colours, log line marks, CRT effects, card animation, reduced motion, the browser tab icon and a few extras. A custom favicon set in Pelican is always kept.
 
 Using **Theme Customizer**? Turn off *Apply Deepfield's component colors* to let it own the colours. Run other full themes one at a time.
 
