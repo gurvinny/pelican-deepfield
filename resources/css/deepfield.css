@@ -219,6 +219,9 @@ body {
     will-change: transform;
 }
 body[data-df-motion='0'] #df-aurora { will-change: auto; }
+/* deepfield.js has drawn the glows on a small canvas (drawAurora). */
+#df-aurora[data-df-drawn] { background: none; }
+#df-aurora > canvas { display: block; width: 100%; height: 100%; }
 #df-nebula    { z-index: 0; }
 #df-starfield { z-index: 1; opacity: 0.82; }
 html:not(.dark) #df-starfield { opacity: 0.7; }

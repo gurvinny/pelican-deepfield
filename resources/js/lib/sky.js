@@ -150,3 +150,21 @@ export function auroraAt(ms) {
 export function skyFrameMs(meteor) {
     return meteor ? 1000 / 30 : SKY_STEP_MS;
 }
+
+/* The aurora's five glows, as fractions of the layer: the same ellipses as the
+   CSS gradients on #df-aurora, which stay as the look until the script runs.
+   `hue` picks --df-aurora-N, `fade` is where the glow reaches nothing. */
+export const GLOWS = [
+    { hue: 2, x: 0.83, y: 0.21, rx: 0.34, ry: 0.42, a: 0.26, fade: 0.72 },
+    { hue: 1, x: 0.18, y: 0.63, rx: 0.35, ry: 0.30, a: 0.23, fade: 0.72 },
+    { hue: 3, x: 0.80, y: 0.86, rx: 0.29, ry: 0.40, a: 0.18, fade: 0.75 },
+    { hue: 4, x: 0.24, y: 0.95, rx: 0.35, ry: 0.25, a: 0.11, fade: 0.75 },
+    { hue: 5, x: 0.55, y: 0.15, rx: 0.38, ry: 0.15, a: 0.065, fade: 0.75 },
+];
+
+/* Soft glows need few pixels: the layer is drawn small and scaled up by the
+   compositor. At full size it held over twice the screen in graphics memory. */
+export const SOFT_SCALE = 1 / 6;
+export function softSize(w, h) {
+    return { w: Math.max(1, Math.round(w * SOFT_SCALE)), h: Math.max(1, Math.round(h * SOFT_SCALE)) };
+}

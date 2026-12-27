@@ -13,7 +13,7 @@ import { parseSettings, motionAllowed, withSuffix } from './lib/settings.js';
 import {
     starCount, makeStars, mulberry32, place, rotationAt, chart, twinkle,
     FIRST_METEOR_MS, nextMeteorDelay, makeMeteor, meteorAt,
-    auroraAt, SKY_STEP_MS, skyFrameMs,
+    auroraAt, SKY_STEP_MS, skyFrameMs, GLOWS, softSize,
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
 import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet, groupOf, entrance } from './lib/fleet.js';
@@ -27,7 +27,7 @@ const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
 const TELE_FRAME_MS = 1000 / 20;
 
 const sky = {
-    stars: [], raf: 0, timer: 0, last: 0, drift: 0, w: 0, h: 0, dpr: 1, haze: null, stage: null, settings: null,
+    stars: [], raf: 0, timer: 0, last: 0, drift: 0, w: 0, h: 0, dpr: 1, stage: null, settings: null,
     meteor: null, nextMeteor: 0, rng: Math.random, colours: null,
 };
 
@@ -46,10 +46,14 @@ function fit(canvas) {
 
 /* Optional haze (setting, off by default): one soft glow, drawn once. */
 function drawHaze() {
-    const ctx = sky.haze;
-    if (!ctx) return;
-    ctx.clearRect(0, 0, sky.w, sky.h);
-    if (!sky.settings.nebula_enabled) return;
+    const el = document.getElementById('df-nebula');
+    // Off: no pixels at all, not a screenful of empty ones.
+    if (!sky.settings.nebula_enabled) { el.width = el.height = 0; return; }
+    const size = softSize(sky.w, sky.h);
+    el.width = size.w;
+    el.height = size.h;
+    const ctx = el.getContext('2d');
+    ctx.scale(size.w / sky.w, size.h / sky.h);
     const rgb = HAZE[sky.settings.nebula_hue] || HAZE.violet;
     const g = ctx.createRadialGradient(sky.w * 0.25, sky.h * 0.2, 0, sky.w * 0.25, sky.h * 0.2, Math.max(sky.w, sky.h) * 0.7);
     g.addColorStop(0, `rgba(${rgb},${isDark() ? 0.12 : 0.06})`);
@@ -157,6 +161,32 @@ function stop() {
     sky.timer = 0;
 }
 
+/* The aurora, drawn small on a canvas in place of the CSS gradients. */
+function drawAurora() {
+    const el = document.getElementById('df-aurora');
+    if (!el) return;
+    const cv = el.querySelector('canvas') || el.appendChild(document.createElement('canvas'));
+    const { w, h } = softSize(el.offsetWidth, el.offsetHeight);
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext('2d');
+    if (!ctx) { cv.remove(); return; }
+    const k = parseFloat(css('--df-aurora-k')) || 1;
+    // The first CSS gradient is the top one, so draw from the last.
+    for (const g of [...GLOWS].reverse()) {
+        const rgb = css(`--df-aurora-${g.hue}`);
+        ctx.setTransform(g.rx * w, 0, 0, g.ry * h, g.x * w, g.y * h);
+        const fill = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        fill.addColorStop(0, `rgb(${rgb} / ${g.a * k})`);
+        fill.addColorStop(g.fade, `rgb(${rgb} / 0)`);
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    el.dataset.dfDrawn = '';
+}
+
 /* The aurora drifts in steps, not as a CSS animation: only a step makes the
    browser redraw (and re-blur the glass above it). */
 function drift() {
@@ -174,7 +204,6 @@ function build() {
     sky.settings = parseSettings(document.querySelector('meta[name="df-settings"]')?.content);
     sky.w = window.innerWidth;
     sky.h = window.innerHeight;
-    sky.haze = fit(haze);
     sky.stage = fit(stage);
     sky.colours = {
         minor: css('--df-sky-grid'),
@@ -188,6 +217,7 @@ function build() {
     sky.meteor = null;
     sky.nextMeteor = now + FIRST_METEOR_MS;
     drawHaze();
+    drawAurora();
     draw(now);
     drift();
     if (!still() && !document.hidden) next();
