@@ -940,6 +940,9 @@ new MutationObserver(() => tele.canvas?.isConnected && drawTele(performance.now(
  * Livewire's re-renders. Left: the server's name. Right, before the
  * copy/download tools: CPU, memory and disk, each with a hairline meter,
  * refreshed every second from the same stat spans as the telemetry panel. */
+/* Writing the same text again still makes the browser redraw it. */
+const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
 function termBar() {
     const wrapper = document.querySelector('.console-wrapper');
     if (!wrapper) return;
@@ -974,12 +977,14 @@ function termBar() {
     const update = () => {
         if (!bar.isConnected) { clearInterval(bar.__dfTimer); return; }
         const nameEl = document.querySelector(`:is(${OVERVIEW}) .fi-small-stat-block > span > span:last-child`);
-        bar.querySelector('.df-term-name').textContent = nameEl?.textContent.trim() || '';
+        setText(bar.querySelector('.df-term-name'), nameEl?.textContent.trim() || '');
         for (const m of bar.querySelectorAll('.df-metric')) {
             const r = parseReading(statText(document.getElementById(`server-stat-${m.dataset.key}`)));
-            m.querySelector('.df-metric-v').textContent = r.fraction == null ? '—' : `${Math.round(r.fraction * 100)}%`;
-            m.style.setProperty('--f', String(r.fraction ?? 0));
-            m.dataset.level = level(r.fraction);
+            setText(m.querySelector('.df-metric-v'), r.fraction == null ? '—' : `${Math.round(r.fraction * 100)}%`);
+            const f = String(r.fraction ?? 0);
+            if (m.style.getPropertyValue('--f') !== f) m.style.setProperty('--f', f);
+            const lv = String(level(r.fraction));
+            if (m.dataset.level !== lv) m.dataset.level = lv;
         }
     };
     bar.__dfUpdate = update;

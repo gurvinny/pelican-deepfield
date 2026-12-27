@@ -2143,6 +2143,9 @@ html:not(.dark) .fi-console-page .fi-header .fi-btn-group .fi-btn {
 }
 
 /* ---- Server console -------------------------------------------- */
+/* No backdrop blur behind the terminal or its command strip: the log, the
+   meters and the sky under them move all the time, and each move re-blurred the
+   whole pane, over half of the page's GPU load. The tint is 88% solid. */
 .console-wrapper {
     position: relative;
     background: var(--df-term-bg);
@@ -2152,8 +2155,6 @@ html:not(.dark) .fi-console-page .fi-header .fi-btn-group .fi-btn {
     padding-top: 40px;
     isolation: isolate;
     box-shadow: var(--df-glass-hi), var(--df-shadow);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
-            backdrop-filter: blur(14px) saturate(150%);
 }
 /* Instrument title bar. The copy/download tools (rc.4) sit inside it. */
 .console-wrapper::before {
@@ -2236,7 +2237,7 @@ html:not(.dark) body[data-df-console='auto'] .df-metric-v {
     height: 100%;
     width: calc(var(--f, 0) * 100%);
     background: var(--df-ok);
-    transition: width 600ms var(--df-ease), background-color 300ms;
+    /* No transition: readings change every second, so it would never rest. */
 }
 .df-metric[data-level='warn'] .df-metric-bar > i { background: var(--df-warn); }
 .df-metric[data-level='bad']  .df-metric-bar > i { background: var(--df-bad); }
@@ -2309,8 +2310,6 @@ html:not(.dark) body[data-df-console='auto'] .df-metric-v {
     padding-inline: 1rem;
     gap: 0.25rem;
     color: var(--df-term-label);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
-            backdrop-filter: blur(14px) saturate(150%);
     transition: box-shadow 150ms var(--df-ease);
 }
 .console-wrapper + div:has(#send-command):focus-within {
