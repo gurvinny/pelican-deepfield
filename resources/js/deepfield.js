@@ -13,7 +13,7 @@ import { parseSettings, motionAllowed, withSuffix } from './lib/settings.js';
 import {
     starCount, makeStars, mulberry32, place, rotationAt, chart, twinkle,
     FIRST_METEOR_MS, nextMeteorDelay, makeMeteor, meteorAt,
-    auroraAt, AURORA_STEP_MS, skyFrameMs,
+    auroraAt, SKY_STEP_MS, skyFrameMs,
 } from './lib/sky.js';
 import { stateOf } from './lib/consolelog.js';
 import { bucketOf, stateFromIcon, stateFromLabel, powerFor, readGauge, tallyFleet, groupOf, entrance } from './lib/fleet.js';
@@ -27,7 +27,7 @@ const HAZE = { violet: '124,58,237', teal: '20,184,166', rose: '225,29,72' };
 const TELE_FRAME_MS = 1000 / 20;
 
 const sky = {
-    stars: [], raf: 0, last: 0, w: 0, h: 0, dpr: 1, haze: null, stage: null, settings: null,
+    stars: [], raf: 0, timer: 0, last: 0, drift: 0, w: 0, h: 0, dpr: 1, haze: null, stage: null, settings: null,
     meteor: null, nextMeteor: 0, rng: Math.random, colours: null,
 };
 
@@ -133,29 +133,37 @@ function draw(now) {
     if (!frozen && isDark()) drawMeteor(ctx, now);
 }
 
+/* One clock for the whole sky. It sleeps on a timer between steps instead of
+   waking on every frame, and runs on frames only while a meteor crosses. */
 function loop(ms) {
-    sky.raf = requestAnimationFrame(loop);
-    if (ms - sky.last < skyFrameMs(!!sky.meteor)) return;
-    sky.last = ms;
-    draw(ms);
+    if (!sky.meteor || ms - sky.last >= skyFrameMs(true)) {
+        sky.last = ms;
+        draw(ms);
+        // A little slack: a timer that wakes a little early still counts.
+        if (ms - sky.drift >= SKY_STEP_MS * 0.9) { sky.drift = ms; drift(); }
+    }
+    next();
+}
+function next() {
+    const frame = () => { sky.raf = requestAnimationFrame(loop); };
+    if (sky.meteor) frame();
+    else sky.timer = setTimeout(frame, skyFrameMs(false));
 }
 
 function stop() {
     if (sky.raf) cancelAnimationFrame(sky.raf);
     sky.raf = 0;
-    clearInterval(sky.auroraTimer);
-    sky.auroraTimer = 0;
+    clearTimeout(sky.timer);
+    sky.timer = 0;
 }
 
-/* The aurora drifts on a timer, a few steps a second, not a CSS animation:
-   only a step makes the browser redraw (and re-blur the glass above it). */
-function startAurora() {
+/* The aurora drifts in steps, not as a CSS animation: only a step makes the
+   browser redraw (and re-blur the glass above it). */
+function drift() {
     const el = document.getElementById('df-aurora');
     if (!el) return;
-    if (still()) { el.style.removeProperty('transform'); return; }
-    const step = () => { el.style.transform = auroraAt(Date.now()); };
-    step();
-    sky.auroraTimer = setInterval(step, AURORA_STEP_MS);
+    if (still()) el.style.removeProperty('transform');
+    else el.style.transform = auroraAt(Date.now());
 }
 
 function build() {
@@ -181,8 +189,8 @@ function build() {
     sky.nextMeteor = now + FIRST_METEOR_MS;
     drawHaze();
     draw(now);
-    if (!document.hidden) startAurora();
-    if (!still() && !document.hidden) sky.raf = requestAnimationFrame(loop);
+    drift();
+    if (!still() && !document.hidden) next();
 }
 
 let resizeTimer;

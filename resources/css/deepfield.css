@@ -1287,7 +1287,7 @@ html:not(.dark) .fi-ta-record .relative.cursor-pointer:has(> .fi-color) > .flex-
 /* Suspended / unknown keep the grey mark on the dot and hairline; their words
    use the text grey, which holds 4.5:1 on glass in both modes. */
 :is([data-df-bucket='unavailable'], [data-df-bucket='unknown']) .df-status { color: var(--df-ink-3); }
-[data-df-bucket='online'] .df-status-dot { animation: df-breathe 3.2s ease-out infinite; }
+[data-df-bucket='online'] .df-status-dot { animation: df-breathe 3.2s steps(10) infinite; }
 @keyframes df-breathe {
     0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--df-ok) 30%, transparent); }
     50%, 100% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--df-ok) 0%, transparent); }

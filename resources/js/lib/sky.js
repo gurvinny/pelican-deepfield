@@ -126,7 +126,7 @@ export function meteorAt(m, now) {
    browser draw every frame, re-blurring every glass pane above the aurora;
    stepping it a few times a second looks the same and costs a fraction. */
 export const AURORA_MS = 95000;
-export const AURORA_STEP_MS = 250;
+export const SKY_STEP_MS = 500;
 const AURORA = [
     { at: 0, x: -5, y: -4, r: -8, s: 1 },
     { at: 0.45, x: 4, y: 6, r: 5, s: 1.06 },
@@ -144,8 +144,9 @@ export function auroraAt(ms) {
     return `translate(${v('x')}%, ${v('y')}%) rotate(${v('r')}deg) scale(${v('s')})`;
 }
 
-/* The star field redraws at 30 fps only while a meteor crosses; the twinkle
-   (a 14 s swell) and the turn of the chart need no more than 6. */
+/* The stars and the aurora move together, once per SKY_STEP_MS: every glass
+   pane is blurred again on each redraw under it, so two clocks cost twice.
+   30 fps only while a meteor crosses. */
 export function skyFrameMs(meteor) {
-    return meteor ? 1000 / 30 : 1000 / 6;
+    return meteor ? 1000 / 30 : SKY_STEP_MS;
 }
